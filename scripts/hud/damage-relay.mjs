@@ -59,6 +59,12 @@ export async function applyRoll({ roll, tokenDocument, actor = tokenDocument?.ac
 /* ---------- what was applied, to be able to take it back ---------- */
 
 const APPLIED = "applied";
+
+/**
+ * Take one entry out of a list kept in a creature's flags. Foundry doesn't tell the open windows about a single entry
+ * deleted from an unlinked token's flags, so there the entry is emptied instead; an empty entry counts as gone.
+ */
+export const dropEntry = (actor, list, id) => (actor.isToken ? actor.setFlag(MODULE_ID, `${list}.${id}`, null) : actor.unsetFlag(MODULE_ID, `${list}.${id}`));
 const KEEP = 12;
 const pending = new WeakMap();
 
@@ -127,12 +133,13 @@ export function damageRolledFor(actor, { usageId = "", messageId = "", messages 
   return listOf(messages).filter(message => ["damage", "healing"].includes(message?.type) && from.has(originOf(message)));
 }
 
-/** Every creature in play a damage message was applied to. */
+/** Every creature a damage message was applied to, on any scene: the GM may be looking at another one than the player. */
 function hitActors(id) {
   const seen = new Map();
   const add = actor => { if (actor?.flags?.[MODULE_ID]?.[APPLIED]?.[id]) seen.set(actor.uuid ?? actor.id, actor); };
-  for (const token of globalThis.canvas?.scene?.tokens ?? []) add(token.actor);
-  for (const combatant of globalThis.game?.combat?.combatants ?? []) add(combatant.actor);
+  for (const scene of globalThis.game?.scenes ?? []) {
+    for (const token of scene.tokens ?? []) if (!token.actorLink && token.delta?.flags?.[MODULE_ID]?.[APPLIED]?.[id]) add(token.actor);
+  }
   for (const actor of globalThis.game?.actors ?? []) add(actor);
   return [...seen.values()];
 }
@@ -150,7 +157,7 @@ export async function revertDamage(ids, { messages = globalThis.game?.messages }
     for (const target of list(message?.system?.targets)) {
       const hit = globalThis.fromUuidSync?.(target.token ?? "", { strict: false })?.actor ?? globalThis.fromUuidSync?.(target.actor ?? "", { strict: false }) ?? null;
       if (!hit?.flags?.[MODULE_ID]?.incoming?.[id]) continue;
-      if (hit.isOwner) await hit.unsetFlag(MODULE_ID, `incoming.${id}`);
+      if (hit.isOwner) await dropEntry(hit, "incoming", id);
       else left = true;
     }
     for (const creature of hitActors(id)) {
@@ -163,7 +170,7 @@ export async function revertDamage(ids, { messages = globalThis.game?.messages }
         "system.attributes.hp.temp": Math.max(0, number(hp.temp) + number(taken.temp)),
         ...(number(taken.tempmax) ? { "system.attributes.hp.tempmax": number(hp.tempmax) + number(taken.tempmax) } : {})
       });
-      await creature.unsetFlag(MODULE_ID, `${APPLIED}.${id}`);
+      await dropEntry(creature, APPLIED, id);
       if (!names.includes(creature.name)) names.push(creature.name);
     }
   }

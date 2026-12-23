@@ -443,6 +443,21 @@ function targetsInOrder(env) {
   return order.length ? [...tokens].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : tokens;
 }
 
+/**
+ * Who a use without an area affects. Healing that only works on its user goes to them, whoever is targeted. Other healing
+ * with a range of Self (a potion, Lay on Hands) goes to the targeted allies, else to its user, and any healing with no
+ * target goes to its user too.
+ */
+export function useTargets(owner, activity, tokens) {
+  if (!activityHeals(activity) || areaOf(activity)) return tokens;
+  const self = actorToken(owner);
+  if (!self) return tokens;
+  if (activity.target?.affects?.type === "self") return [self];
+  if (activity.range?.units !== "self") return tokens.length ? tokens : [self];
+  const allies = tokens.filter(token => sameSide(owner, token.actor, self, token));
+  return allies.length ? allies : [self];
+}
+
 /** From this many targets they are listed as rows; three cards are what fits beside the details. */
 const ROWS_FROM = 4;
 
@@ -462,9 +477,11 @@ function activityComposer(owner, action, state, env) {
   const shape = areaOf(activity);
   const placed = Boolean(area.regions?.length && area.regions.some(id => globalThis.canvas?.scene?.regions?.get?.(id)));
   const placeable = Boolean(shape) && number(activity.target?.template?.size) > 0 && !(kindOf(activity) === "utility" && !rollsDamage(activity) && !globalThis.dnd5e?.canvas?.TemplatePlacement);
-  const tokens = shape && placed ? regionTokens(area.regions) : targetsInOrder(env);
+  const tokens = shape && placed ? regionTokens(area.regions) : useTargets(owner, activity, targetsInOrder(env));
   const save = saveOf(activity);
   const heals = activityHeals(activity);
+  const self = actorToken(owner);
+  const healsSelf = heals && !shape && Boolean(self) && tokens.length === 1 && tokens[0] === self;
   const damage = damageText(activity);
   const deals = rollsDamage(activity) && kindOf(activity) !== "attack";
   const attack = kindOf(activity) === "attack";
@@ -492,7 +509,7 @@ function activityComposer(owner, action, state, env) {
     action.kind === "consumable" && action.quantity > 1 ? { id: "qty", icon: "fa-solid fa-boxes-stacked", value: F(P("Quantity"), { count: action.quantity }), label: "", tone: "" } : null,
     holds && !area.cast ? { id: "conc", icon: "fa-solid fa-link-slash", value: holds.name, label: L(D("Ends")), tone: "bad" } : null,
     action.cost?.when ? { id: "when", icon: "fa-regular fa-clock", value: action.cost.when, label: "", tone: "" } : null,
-    targetChip(env, { range: activityRange(activity) })
+    healsSelf ? { id: "target", icon: "fa-solid fa-user", value: self.document?.name ?? owner.name, label: "", tone: "" } : targetChip(env, { range: activityRange(activity) })
   ].filter(Boolean);
 
   let footer = foot(owner, action, selections, { verb: spell ? P("Cast") : P("Use"), icon: spell ? "fa-solid fa-wand-magic-sparkles" : "fa-solid fa-play", economy });

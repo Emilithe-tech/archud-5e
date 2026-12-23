@@ -10,7 +10,7 @@
  */
 import { MODULE_ID, number, setting } from "./constants.mjs";
 import { resultsVisible } from "./chat.mjs";
-import { APPLY_KINDS, applyRoll, speakerActor } from "./damage-relay.mjs";
+import { APPLY_KINDS, applyRoll, dropEntry, speakerActor } from "./damage-relay.mjs";
 import { damageLabel, list, playersCanSeeName } from "./dnd5e.mjs";
 import { attackLabel } from "./outcomes.mjs";
 import { isLeadWindow } from "./windows.mjs";
@@ -87,6 +87,7 @@ export function waiting(actor, { messages = globalThis.game?.messages, hidden = 
   const entries = actor?.flags?.[MODULE_ID]?.[FLAG];
   if (!entries || typeof entries !== "object") return [];
   return Object.entries(entries)
+    .filter(([, entry]) => entry)
     .map(([id, entry]) => ({ id, at: number(entry?.at), message: messages?.get?.(id) ?? null }))
     .filter(entry => entry.message && !hidden?.has?.(entry.id))
     .sort((a, b) => a.at - b.at);
@@ -186,14 +187,14 @@ export async function queueDamage(message, { game = globalThis.game, lead = isLe
 /** dnd5e applied a damage message to a creature (from the HUD, its damage tray or anywhere else): it no longer waits. */
 export async function settleDamage(actor, message) {
   if (!message?.id || !actor?.isOwner || !actor.flags?.[MODULE_ID]?.[FLAG]?.[message.id]) return false;
-  await actor.unsetFlag(MODULE_ID, `${FLAG}.${message.id}`);
+  await dropEntry(actor, FLAG, message.id);
   return true;
 }
 
 /** Take a hit off the creature without applying it (its owner, or the GM). */
 export async function dismissIncoming(actor, id) {
   if (!actor?.isOwner || !id || !actor.flags?.[MODULE_ID]?.[FLAG]?.[id]) return false;
-  await actor.unsetFlag(MODULE_ID, `${FLAG}.${id}`);
+  await dropEntry(actor, FLAG, id);
   return true;
 }
 

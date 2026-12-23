@@ -50,6 +50,16 @@ export function appendUndoChanges(combatant, record) {
   return { [`flags.${MODULE_ID}.undoHistory`]: history };
 }
 
+/** Keep a condition an action put on its target with that action's newest entry, so undoing the action takes it off. */
+export async function noteTargetStatus(actor, actionId, { status, token }, combat = globalThis.game?.combat) {
+  const combatant = combatantForActor(actor, combat);
+  const record = getHudUndoHistory(actor, combat).findLast(entry => entry.actionId === actionId);
+  if (!record || !token || !canUpdateCombatant(combatant)) return false;
+  const noted = { ...record, statuses: [...list(record.statuses), { status, active: false, token }] };
+  await combatant.update({ [`flags.${MODULE_ID}.undoHistory`]: allHistory(combatant).map(entry => (entry === record ? noted : entry)) });
+  return true;
+}
+
 const T = (key, fallback) => { const id = `ARCHUD.ActionHud.DnD.${key}`; const text = globalThis.game?.i18n?.localize?.(id); return text && text !== id ? text : fallback; };
 
 /**
@@ -138,7 +148,7 @@ export async function giveBackUse(actor, record, { message = null } = {}) {
   const shot = record?.ammunition ? actor?.items?.get?.(record.ammunition.id) : null;
   if (shot && actor.isOwner) await shot.update({ "system.quantity": number(shot.system?.quantity) + number(record.ammunition.count) }).catch(fail("the ammunition"));
   for (const uuid of list(record?.effects)) await globalThis.fromUuidSync?.(uuid, { strict: false })?.delete?.()?.catch?.(fail("the effects"));
-  for (const entry of list(record?.statuses)) await actor?.toggleStatusEffect?.(entry.status, { active: entry.active })?.catch?.(fail("the conditions"));
+  for (const entry of list(record?.statuses)) await (entry.token ? globalThis.fromUuidSync?.(entry.token, { strict: false })?.actor : actor)?.toggleStatusEffect?.(entry.status, { active: entry.active })?.catch?.(fail("the conditions"));
   for (const id of list(record?.regions)) await globalThis.canvas?.scene?.regions?.get?.(id)?.delete?.()?.catch?.(fail("the area"));
 }
 

@@ -14,7 +14,7 @@ import { isLeadWindow } from "./windows.mjs";
 import { FAVORITE_FILTERS, HUD_TABS, HUD_TIMING_FILTERS, OPEN_SEARCH_TABS } from "./catalog.mjs";
 import { CHAT_MIN_HEIGHT, clearChatLog, exportChatLog, getChatLayout, nextChatSnap, openFullCard, setChatLayout, setMessageMode } from "./chat.mjs";
 import { livePicks } from "./availability.mjs";
-import { buildComposer, conditionWords, creatureRowRules, strikeOutcomeCard } from "./composers.mjs";
+import { buildComposer, conditionWords, creatureRowRules, strikeOutcomeCard, useTargets } from "./composers.mjs";
 import { answerQuestion, openQuestions, questionAction, questionDraft, questionOf, questionRow, sendAsk } from "./recall-ask.mjs";
 import { clearProfiles, combatantForActor, economyCycleKey, ensureCombatEconomy, getCombatEconomy, resetCombatEconomy } from "./economy.mjs";
 import { applyDraft, changeDraft, editDraft, plainReading, resetDraft } from "./custom-actions.mjs";
@@ -45,7 +45,7 @@ import { allCardsContext, allLayout, playerAllContext } from "./all.mjs";
 import { creatureContext, isCreature } from "./creature.mjs";
 import { concealFacts, creatureKey, factValue, knownLies, partyKey, resetIntel, revealFacts, setFact, toggleFact, toggleIwrEntry } from "./target-intel.mjs";
 import { createHistoryMacro, moveStep, saveMacroSteps, stepOf } from "./macro.mjs";
-import { getHudUndoHistory, recordHudMovement, undoHudActionsThrough, undoLastHudAction } from "./undo.mjs";
+import { getHudUndoHistory, noteTargetStatus, recordHudMovement, undoHudActionsThrough, undoLastHudAction } from "./undo.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 // The All panel's height is dragged in 10px steps, between the composer's minimum and the window's room.
@@ -1670,9 +1670,13 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
    * @this {ArcHud}
    */
   static async #onApplyStatus(event, target) {
-    const actor = this.#targetToken()?.actor;
-    if (!actor?.isOwner || !target.dataset.kind) return;
-    await actor.toggleStatusEffect?.(target.dataset.kind, { active: true });
+    const token = this.#targetToken();
+    const actor = token?.actor;
+    const status = target.dataset.kind;
+    if (!actor?.isOwner || !status) return;
+    await actor.toggleStatusEffect?.(status, { active: true });
+    const action = this.#action(this.state.composer.actionId);
+    await noteTargetStatus(action?.ownerActor ?? this.actor, String(action?.id ?? ""), { status, token: token.document?.uuid ?? "" });
     this.render({ parts: ["main", "target"] });
   }
 
@@ -1754,7 +1758,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
   #incomingContext(options = {}) {
     const actor = this.actor;
     const pending = actor?.flags?.[MODULE_ID]?.incoming ?? {};
-    for (const id of this.#incomingHidden) if (!Object.hasOwn(pending, id)) this.#incomingHidden.delete(id);
+    for (const id of this.#incomingHidden) if (!pending[id]) this.#incomingHidden.delete(id);
     const drawn = options.parts ? options.parts.includes("hero") : true;
     let view = incomingView(actor, { open: this.state.incomingOpen, hidden: this.#incomingHidden });
     if (view?.open && view.id !== this.state.incomingId) {
@@ -1982,7 +1986,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     const area = composer.area ?? {};
     const activity = action ? activityAt(action.ownerActor ?? this.actor, action, area.picks ?? this.#picks()) : null;
     if (!activity) return;
-    const tokens = area.regions?.length ? regionTokens(area.regions) : this.#targets();
+    const tokens = area.regions?.length ? regionTokens(area.regions) : useTargets(action.ownerActor ?? this.actor, activity, this.#targets());
     const rolled = await asHud(() => rollActivityDamage(activity, { usageId: area.usageId ?? "", tokens, selections: this.#picks() }));
     if (!rolled?.roll) return;
     composer.area = { ...(composer.area ?? {}), damage: { roll: rolled.roll, messageId: rolled.message?.id ?? null, ...damageSummary(rolled.roll), detail: await damageDetail(rolled.roll) } };

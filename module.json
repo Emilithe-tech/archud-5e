@@ -1,0 +1,50 @@
+{
+  "id": "archud-5e",
+  "title": "ArcHUD (5e)",
+  "description": "ArcHUD for the Dungeons & Dragons Fifth Edition system: the Action HUD designed by ArcVeil Studios, with a turn of an action, a bonus action, a reaction and movement. Players and GMs can use the HUD to plan, undo, and save their combat actions.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "ArcVeil Studios",
+      "discord": "",
+      "url": "https://discord.gg/Pvfzdtp8Yq"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.0.0",
+          "verified": "6.1.2"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/action-hud.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "socket": true,
+  "url": "https://github.com/Emilithe-tech/archud-5e",
+  "manifest": "https://github.com/Emilithe-tech/archud-5e/releases/latest/download/module.json",
+  "download": "https://github.com/Emilithe-tech/archud-5e/releases/download/0.1.0/module.zip",
+  "license": "LICENSE",
+  "readme": "",
+  "bugs": "",
+  "changelog": ""
+}

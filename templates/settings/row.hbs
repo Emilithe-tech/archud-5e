@@ -1,0 +1,18 @@
+{{!-- One row of ArcHUD's settings window (a section's rows come from power.mjs sectionRows). No (i): hover the row and its description shows after five seconds. A row that starts a group (Display's Layout, Auto-Display ArcHUD, Combat rolls) has its heading above it. A row the chosen reveal mode doesn't use is dimmed and says which mode it's for (off); a button row opens a window of its own (the reveal order). --}}
+{{#if head}}<h4 class="acf-sh"><i class="fa-solid {{head.icon}}"></i>{{head.label}}</h4>{{/if}}
+<div class="asm-row {{#if (eq kind "pics")}}tall{{/if}} {{#if off}}off{{/if}}" data-row="{{key}}" {{#if min}}data-min="{{min}}" data-max="{{max}}"{{/if}} data-tip="{{tip}}">
+  <span class="lb">{{label}}{{#if off}}<small class="asm-for">{{off}}</small>{{/if}}</span>
+  {{#if (eq kind "switch")}}<button type="button" class="asm-sw {{#if on}}on{{/if}}" role="switch" aria-checked="{{#if on}}true{{else}}false{{/if}}" aria-label="{{label}}" data-set="{{key}}"><i></i></button>{{/if}}
+  {{#if (eq kind "seg")}}<span class="asm-seg">{{#each options}}<button type="button" class="{{#if on}}on{{/if}}" data-set="{{../key}}" data-value="{{value}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if icon}}aria-label="{{label}}" data-tooltip="{{label}}"{{/if}}>{{#if icon}}<i class="fa-solid {{icon}}"></i>{{else}}{{label}}{{/if}}</button>{{/each}}</span>{{/if}}
+  {{#if (eq kind "range")}}<span class="asm-rng"><input type="range" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" data-set="{{key}}" aria-label="{{label}}"><em>{{value}}</em></span>{{/if}}
+  {{#if (eq kind "select")}}<select class="asm-sel" data-set="{{key}}" aria-label="{{label}}">{{#each options}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{/if}}
+  {{#if (eq kind "order")}}<span class="asm-ord">{{#each facts}}<i draggable="true" data-fact="{{fact}}">{{label}}</i>{{/each}}</span>{{/if}}
+  {{#if (eq kind "button")}}<button type="button" class="acf-btn asm-raise" data-action="{{action}}">{{button}}</button>{{/if}}
+  {{#if (eq kind "number")}}<span class="asm-num"><button type="button" data-set="{{key}}" data-step="-1" aria-label="−">−</button><b>{{value}}</b><button type="button" data-set="{{key}}" data-step="1" aria-label="+">+</button></span>{{/if}}
+  {{#if (eq kind "combo")}}{{!-- type a size, or open its list --}}<span class="asm-combo" data-combo-box>
+    <input type="text" value="{{text}}" data-combo="{{key}}" data-unit="{{unit}}" spellcheck="false" aria-label="{{label}}"><span class="u">{{unit}}</span><span class="alt">{{alt}}</span>
+    <button type="button" data-action="comboOpen" data-combo="{{key}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}" aria-label="{{label}}"><i class="fa-solid fa-caret-down"></i></button>
+    {{#if open}}<span class="asm-clist" data-combo-list>{{#each options}}<button type="button" class="{{#if on}}on{{/if}}" data-set="{{../key}}" data-value="{{value}}"><b>{{label}}</b>{{#if px}}<small>{{px}}</small>{{/if}}</button>{{/each}}</span>{{/if}}
+  </span>{{/if}}
+  {{#if (eq kind "pics")}}<span class="asm-pics">{{#each options}}<button type="button" class="{{#if on}}on{{/if}}" data-set="{{../key}}" data-value="{{value}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"><span class="th {{value}}" aria-hidden="true">{{#if (eq value "rows")}}<i></i><i></i><i></i><i></i>{{/if}}{{#if (eq value "chips")}}<i></i><u></u><u></u><i></i><u></u><u></u>{{/if}}{{#if (eq value "cards")}}<i></i><i></i><i></i><i></i>{{/if}}{{#if (eq value "detail")}}<span class="l"><i></i><i></i><i></i></span><span class="d"></span>{{/if}}</span><small>{{label}}</small></button>{{/each}}</span>{{/if}}
+</div>

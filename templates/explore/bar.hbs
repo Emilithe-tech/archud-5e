@@ -1,0 +1,45 @@
+{{!-- Out of combat: the portrait in the bar's left end, Checks · Skills · Tools, then Rest with the Hit Dice left. --}}
+<div class="ex-bar">
+  {{#if actor}}
+  <div class="ex-zone">
+    <div class="ex-card {{#if card.down}}down{{/if}}">
+      <span class="art">
+        <img class="pic" src="{{card.img}}" alt="" data-trim="upper">
+        {{#if card.conditions.length}}<span class="conds">{{#each card.conditions}}<span class="ci" data-tooltip="{{tip}}" data-tooltip-direction="RIGHT"><img src="{{img}}" alt="{{label}}">{{#if value}}<b>{{value}}</b>{{/if}}</span>{{/each}}</span>{{/if}}
+        <span class="nm">
+          <span class="who"><strong>{{card.name}}</strong><small>{{card.sub}}</small></span>
+          {{#if card.hero.length}}<span class="pips" data-tooltip="{{card.heroTip}}" data-tooltip-direction="UP">{{#each card.hero}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>{{/if}}
+          <span class="hp" data-tooltip="{{card.hp.tip}}" data-tooltip-direction="UP"><i class="fa-solid fa-heart"></i><span class="bar"><i style="width: {{card.hp.percent}}%"></i></span><b>{{card.hp.value}}<small>/{{card.hp.max}}</small></b></span>
+          <span class="row">{{#each tools}}<button type="button" class="{{#if due}}due{{/if}}" data-action="{{action}}" aria-label="{{tip}}" data-tooltip="{{tip}}" data-tooltip-direction="UP" {{#if disabled}}disabled{{/if}}><i class="fa-solid {{icon}}"></i></button>{{/each}}</span>
+        </span>
+      </span>
+    </div>
+    {{#each kinds}}<button type="button" class="ex-btn ic {{#if open}}open{{/if}}" data-action="exMenu" data-menu="{{id}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}" aria-label="{{tip}}" data-tooltip="{{tip}}" data-tooltip-direction="UP"><i class="fa-solid {{icon}}"></i></button>{{/each}}
+    <button type="button" class="ex-act {{#if activity.open}}open{{/if}}" data-action="exMenu" data-menu="rest" aria-expanded="{{#if activity.open}}true{{else}}false{{/if}}" data-tooltip="{{activity.tip}}" data-tooltip-direction="UP">
+      <i class="fa-solid {{activity.icon}}"></i>
+      <span class="two"><small>{{activity.caption}}</small><b>{{activity.name}}</b></span>
+      {{#if activity.initiative}}<span class="two ini"><small>{{localize "ARCHUD.Explore.Initiative"}}</small><b>{{activity.initiative}}</b></span>{{/if}}
+      <i class="fa-solid fa-chevron-up caret"></i>
+    </button>
+  </div>
+  {{#if menu}}
+  <div class="ex-pop k-{{menu}}" role="menu">
+    <div class="ex-hd"><b>{{title}}</b><span class="sp"></span>
+      {{#if rolls}}<span class="ex-mode"><button type="button" class="{{#unless secret}}on{{/unless}}" data-action="exSecret" data-secret="0" aria-label="{{localize 'ARCHUD.Explore.PublicRoll'}}" data-tooltip="{{localize 'ARCHUD.Explore.PublicRoll'}}" data-tooltip-direction="UP"><i class="fa-solid fa-eye"></i></button><button type="button" class="{{#if secret}}on{{/if}}" data-action="exSecret" data-secret="1" aria-label="{{localize 'ARCHUD.Explore.SecretRoll'}}" data-tooltip="{{localize 'ARCHUD.Explore.SecretRoll'}}" data-tooltip-direction="UP"><i class="fa-solid fa-eye-slash"></i></button></span>{{/if}}
+    </div>
+    {{#if (eq menu "checks")}}
+    <div class="ex-checks">{{#each checks}}<button type="button" class="ex-ck {{#unless roll}}info{{/unless}}" {{#if roll}}data-action="exCheck" data-check="{{id}}"{{else}}disabled{{/if}} data-tooltip="{{tip}}" data-tooltip-direction="UP"><small>{{label}}</small><i class="fa-solid {{icon}}"></i><b>{{value}}</b><em>{{sub}}</em></button>{{/each}}</div>
+    {{/if}}
+    {{#if (eq menu "skills")}}
+    <div class="ex-skills">{{#each skills}}<button type="button" class="ex-sk {{#unless trained}}u{{/unless}}" data-action="exCheck" data-check="{{slug}}" data-tooltip="{{label}} {{mod}} · {{rankLabel}}" data-tooltip-direction="UP"><i class="fa-solid fa-dice-d20"></i><b>{{mod}}</b><span>{{label}}</span>{{#if trained}}<em class="r{{rank}}">{{rankLabel}}</em>{{/if}}</button>{{/each}}</div>
+    {{/if}}
+    {{#if (eq menu "tools")}}
+    <div class="ex-skills">{{#each kit}}<button type="button" class="ex-sk {{#unless trained}}u{{/unless}}" data-action="exCheck" data-check="{{slug}}" data-tooltip="{{label}} {{mod}} · {{rankLabel}}" data-tooltip-direction="UP"><i class="fa-solid fa-dice-d20"></i><b>{{mod}}</b><span>{{label}}</span>{{#if trained}}<em class="r{{rank}}">{{rankLabel}}</em>{{/if}}</button>{{/each}}</div>
+    {{/if}}
+    {{#if (eq menu "rest")}}
+    <div class="ex-acts">{{#each rests}}<button type="button" class="ex-row" data-action="exRest" data-rest="{{id}}"><i class="fa-solid {{icon}}"></i><span>{{label}}</span><small>{{sub}}</small><b></b></button>{{/each}}</div>
+    {{/if}}
+  </div>
+  {{/if}}
+  {{/if}}
+</div>

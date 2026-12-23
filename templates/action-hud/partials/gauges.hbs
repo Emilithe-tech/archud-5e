@@ -1,0 +1,24 @@
+<div class="ah-rows">
+  {{#each layers}}
+  <div class="ah-row {{#if ../clickable}}click{{/if}}" {{#if ../clickable}}data-action="openLayer" data-subject="{{../subject}}" data-layer="{{key}}"{{/if}} style="--bc: {{color}}">
+    {{#if icon}}{{#if ../icons}}<span class="ah-lbl pt-il" data-tooltip="{{localize label}}" data-tooltip-direction="UP"><i class="{{icon}}"></i></span>{{else}}<span class="ah-lbl">{{localize label}}</span>{{/if}}{{else}}<span class="ah-lbl">{{localize label}}</span>{{/if}}
+    {{#unless nobar}}<span class="ah-bar {{#if segs}}segs{{/if}}" {{#if segs}}style="--segs: {{segs}}"{{/if}}><i style="width: {{fill}}%"></i>{{#if extra}}<u class="{{extraKind}}" style="width: {{extraPercent}}%"></u>{{/if}}</span>{{else}}<span class="ah-bar none"></span>{{/unless}}
+    {{#if exact}}<span class="ah-fig">{{value}}{{#if extra}}<em class="{{extraKind}}">+{{extra}}</em>{{/if}}<small>/{{max}}</small></span>{{else}}<span class="ah-word">{{state}}</span>{{/if}}
+  </div>
+  {{/each}}
+  {{#if pools.length}}<div class="ah-hl"></div>{{/if}}
+  {{#each pools}}
+  <div class="px2-cur ah-row" style="--bc: {{color}}">
+    <span class="ah-lbl">{{localize label}}</span>
+    <span class="ah-bar"><i style="width: {{fill}}%"></i></span>
+    <span class="ah-fig">{{value}}<small>/{{max}}</small></span>
+  </div>
+  {{/each}}
+  {{#if resolve}}
+  <div class="px2-cur ah-row rsv" data-tooltip="{{localize resolve.tooltip}}" data-tooltip-direction="UP">
+    <span class="ah-lbl">{{localize resolve.label}}</span>
+    <span class="ah-rpips">{{#each resolve.pips}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>
+    <span class="ah-fig">{{resolve.value}}<small>/{{resolve.max}}</small></span>
+  </div>
+  {{/if}}
+</div>

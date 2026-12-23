@@ -1,0 +1,288 @@
+<div class="ah-cp k-{{composer.kind}} {{#if composer.stepKind}}k-{{composer.stepKind}}{{/if}} {{#unless composer.levelRow}}norow{{/unless}} {{#if composer.holding}}holding{{/if}}">
+  <div class="ah-h2">
+    <button type="button" class="ah-btn" data-action="back"><i class="fa-solid fa-chevron-left"></i>{{localize "ARCHUD.ActionHud.Composer.Back"}}</button>
+    <span class="ah-sname">{{composer.title}}</span>
+    {{#unless composer.art.artline}}{{#if composer.subtitle}}<span class="ah-ssub">{{composer.subtitle}}</span>{{/if}}{{/unless}}
+    <span class="ah-sp"></span>
+    {{#each composer.chips}}
+    {{#if (eq id "hit")}}
+    <button type="button" class="ah-hite {{#if (eq ../chip id)}}on{{/if}}" data-action="toggleChip" data-chip="{{id}}">
+      <b>{{value}}</b><small>{{label}}</small>
+      {{#if (eq ../chip id)}}<span class="ah-pop">{{#each rows}}<span class="ah-pr"><span>{{label}}</span><b>{{value}}</b></span>{{/each}}<span class="ah-pr fin"><span>{{localize "ARCHUD.ActionHud.AttackRoll.Total"}}</span><b>{{value}}</b></span></span>{{/if}}
+    </button>
+    {{else}}
+    <span class="ah-tg2 {{id}}"><span><i class="{{icon}}"></i><span class="ah-tgv">{{value}}</span></span>{{#if label}}<em class="{{tone}}">{{label}}</em>{{/if}}</span>
+    {{/if}}
+    {{/each}}
+  </div>
+
+  <div class="ah-ab {{#unless composer.art}}noart{{/unless}}">
+    {{#if composer.art}}{{> "modules/archud-5e/templates/action-hud/partials/art.hbs" art=composer.art}}{{/if}}
+    <div class="ah-ac {{#if composer.rulesOpen}}rules{{/if}}">
+    {{#if composer.rulesOpen}}
+    <div class="pt-rules">{{#each composer.rules}}{{#if rule}}<hr>{{else if head}}<h4>{{head}}</h4>{{else}}<p {{#if bullet}}class="li"{{/if}}>{{#if label}}<b>{{label}}</b> {{/if}}{{#each parts}}{{text}}{{/each}}</p>{{/if}}{{/each}}</div>
+    {{else}}
+    {{#if composer.levelRow}}
+    <div class="ah-lv level">
+      <span class="ah-k2">{{composer.levelRow.caption}}</span>
+      {{#if composer.levelRow.number}}{{#with composer.levelRow}}
+      <span class="pt-ilnum"><button type="button" data-action="setAmount" data-step="-1" aria-label="−1">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-amount-box value="{{number.value}}" aria-label="{{caption}}"><button type="button" data-action="setAmount" data-step="1" aria-label="+1">+</button><button type="button" class="most" data-action="setAmount" data-amount="{{number.max}}">{{localize "ARCHUD.ActionHud.DnD.Most"}}</button></span>
+      {{/with}}{{else}}
+      <span class="ah-levels" style="grid-template-columns: repeat({{composer.levelRow.levels.length}}, minmax(0, 1fr))">{{#each composer.levelRow.levels}}<button type="button" class="ah-tn {{#if active}}cur{{/if}} {{#if disabled}}lock{{/if}}" {{#if ../composer.levelRow.amount}}data-action="setAmount" data-amount="{{value}}"{{else}}data-action="setLevel" data-level="{{value}}"{{/if}} {{#if disabled}}data-disabled="1"{{/if}} {{#if tip}}data-tooltip="{{tip}}" data-tooltip-direction="UP"{{/if}}>{{label}}{{#if mark}}<sup>{{mark}}</sup>{{/if}}</button>{{/each}}</span>
+      {{/if}}
+      <span class="ah-lvr">{{#if composer.levelRow.pips}}<span class="ah-slots">{{#each composer.levelRow.pips}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>{{/if}}<b>{{composer.levelRow.mana}}</b><span>{{composer.levelRow.unit}}</span></span>
+    </div>
+    {{/if}}
+      <div class="ah-ascr">
+        {{#if composer.custom}}{{#with composer.custom}}
+        {{!-- The GM's change to an action: what it costs, the attacks it holds, who for, then what it includes --}}
+        <div class="pt-cx">
+          <div class="pt-cxtop">
+            <span><span class="ah-gxcap">{{labels.costs}}</span><select class="pt-ilsel" data-cx="cost" aria-label="{{labels.costs}}">{{#each costs}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></span>
+            <span><span class="ah-gxcap">{{labels.attacks}}</span><span class="pt-ilnum"><button type="button" data-action="cxStep" data-field="attacks" data-step="-1">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-cx-num="attacks" value="{{attacks}}" aria-label="{{labels.attacks}}"><button type="button" data-action="cxStep" data-field="attacks" data-step="1">+</button></span></span>
+            <span><span class="ah-gxcap">{{labels.whom}}</span><select class="pt-ilsel" data-cx="for" aria-label="{{labels.whom}}">{{#each whom}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></span>
+          </div>
+          <div class="pt-cxinc"><span class="ah-gxcap">{{labels.includes}}</span>
+            <div class="pt-cxrows">
+              {{#each includes}}<div class="pt-ilr"><select class="pt-ilsel" data-cx-kind="{{index}}" aria-label="{{../labels.includes}}">{{#each kinds}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{#if counted}}<span class="pt-ilnum"><button type="button" data-action="cxStep" data-field="count" data-index="{{index}}" data-step="-1">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-cx-num="count" data-index="{{index}}" value="{{count}}" aria-label="{{../labels.includes}}"><button type="button" data-action="cxStep" data-field="count" data-index="{{index}}" data-step="1">+</button></span>{{/if}}<button type="button" class="pt-ilx" data-action="cxRemove" data-index="{{index}}" aria-label="{{localize "ARCHUD.ActionHud.DnD.RemoveEntry"}}"><i class="fa-solid fa-xmark"></i></button></div>{{/each}}
+              <button type="button" class="pt-iladd" data-action="cxAdd"><i class="fa-solid fa-plus"></i>{{labels.add}}</button>
+            </div>
+          </div>
+        </div>
+        {{/with}}{{/if}}
+        {{#if composer.groups.length}}{{> "modules/archud-5e/templates/action-hud/partials/glyphs.hbs" groups=composer.groups}}{{/if}}
+        {{#if composer.stats}}
+        <div class="ah-gxrows ah-scard pt-fb">
+          <div class="pt-stats">{{#each composer.stats}}<span class="pt-stat" data-key="{{key}}" data-tooltip="{{title}}: {{value}}{{#if unit}} {{unit}}{{/if}}" data-tooltip-direction="UP">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<b>{{value}}</b>{{#if unit}}<small>{{unit}}</small>{{/if}}{{#if placed}}<span class="pt-statbtns"><button type="button" class="pt-ib" data-action="placeArea" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.MoveArea'}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.MoveArea'}}"><i class="fa-solid fa-arrows-up-down-left-right"></i></button><button type="button" class="pt-ib" data-action="removeArea" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.RemoveArea'}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.RemoveArea'}}"><i class="fa-solid fa-xmark"></i></button></span>{{/if}}</span>{{/each}}</div>
+          {{!-- The rules text is in the Rules view (footer button), not under the rows. --}}
+        </div>
+        {{/if}}
+        {{#if composer.note}}<p class="pt-when"><i class="fa-solid fa-hourglass-half"></i>{{composer.note}}</p>{{/if}}
+        {{#if composer.summary}}<div class="ah-md"><span class="ah-lbl">{{localize "ARCHUD.ActionHud.Composer.WhatItDoes"}}</span><p>{{composer.summary}}</p></div>{{/if}}
+
+        {{#if composer.intel}}{{> "modules/archud-5e/templates/action-hud/partials/intel.hbs" intel=composer.intel}}{{/if}}
+        {{#if composer.memberRows}}
+        <div class="ah-mrows">{{#each composer.memberRows}}<div class="ah-row" style="--bc: var(--ah-c-{{key}})"><span class="ah-lbl">{{localize label}}</span><span class="ah-bar"><i style="width: {{share}}%"></i></span></div>{{/each}}</div>
+        <div class="ah-mact">
+          {{#if composer.member.canTarget}}<button type="button" class="ah-btn" data-action="targetMember" data-member-id="{{composer.member.id}}"><i class="fa-solid fa-crosshairs"></i>{{localize "ARCHUD.ActionHud.Member.Target"}}</button>{{/if}}
+          {{#if composer.member.canOpen}}<button type="button" class="ah-btn" data-action="openSheet" data-member-id="{{composer.member.id}}"><i class="fa-solid fa-id-card"></i>{{localize "ARCHUD.ActionHud.Member.Sheet"}}</button>{{/if}}
+        </div>
+        {{/if}}
+
+        {{#if composer.partyCards}}
+        {{!-- A card per hero the page's full height: the picture with the name, class and Heroic Inspiration on a dark plate and the conditions down its right edge, then HP and Sheet · Target · Pin. As many across as fit; the rest a scroll away. --}}
+        <div class="pt-pcards" data-party-cards>
+          {{#each composer.partyCards}}
+          <div class="pt-pcard {{#if you}}you{{/if}} {{#if down}}down{{/if}}">
+            <span class="art"><img class="pic" src="{{img}}" data-trim="upper" alt="">
+              {{#if conditions.length}}<span class="conds">{{#each conditions}}<span class="ci" data-tooltip="{{tip}}" data-tooltip-direction="LEFT"><img src="{{img}}" alt="{{label}}">{{#if value}}<b>{{value}}</b>{{/if}}</span>{{/each}}</span>{{/if}}
+              <span class="nm"><span class="who"><strong>{{name}}</strong><small>{{sub}}</small></span>{{#each hero}}<span class="insp {{#if on}}on{{/if}}" data-tooltip="{{../heroTip}}" data-tooltip-direction="UP"><i class="fa-solid fa-dice-d20"></i></span>{{/each}}</span>
+            </span>
+            <div class="in">
+              <span class="hp" data-tooltip="{{localize 'ARCHUD.ActionHud.PartyCards.Hp'}}" data-tooltip-direction="UP"><span class="bar"><i style="width: {{hp.percent}}%"></i></span><b>{{hp.value}}<small>/{{hp.max}}</small></b></span>
+              <span class="acts">
+                <button type="button" data-action="openSheet" data-member-id="{{id}}" {{#unless canOpen}}disabled{{/unless}} aria-label="{{localize 'ARCHUD.ActionHud.Member.Sheet'}}" data-tooltip="{{#if canOpen}}{{localize 'ARCHUD.ActionHud.Member.Sheet'}}{{else}}{{localize 'ARCHUD.ActionHud.PartyCards.NoSheet'}}{{/if}}" data-tooltip-direction="UP"><i class="fa-solid fa-file-lines"></i></button>
+                {{#unless you}}<button type="button" data-action="targetMember" data-member-id="{{id}}" {{#unless canTarget}}disabled{{/unless}} aria-label="{{localize 'ARCHUD.ActionHud.Member.Target'}}" data-tooltip="{{#if canTarget}}{{localize 'ARCHUD.ActionHud.Member.Target'}}{{else}}{{localize 'ARCHUD.ActionHud.PartyCards.NoToken'}}{{/if}}" data-tooltip-direction="UP"><i class="fa-solid fa-crosshairs"></i></button>
+                <button type="button" class="{{#if pinned}}on{{/if}}" data-action="pinMember" data-member-id="{{id}}" aria-pressed="{{#if pinned}}true{{else}}false{{/if}}" aria-label="{{#if pinned}}{{localize 'ARCHUD.ActionHud.Party.Unpin'}}{{else}}{{localize 'ARCHUD.ActionHud.Party.Pin'}}{{/if}}" data-tooltip="{{#if pinned}}{{localize 'ARCHUD.ActionHud.Party.Unpin'}}{{else}}{{localize 'ARCHUD.ActionHud.Party.Pin'}}{{/if}}" data-tooltip-direction="UP"><i class="fa-solid fa-thumbtack"></i></button>{{/unless}}
+              </span>
+            </div>
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+
+        {{#if composer.conditionRows}}
+        <div class="pt-crows">
+          {{#each composer.conditionRows}}
+          <div class="pt-crow {{#if focus}}on{{/if}} {{#if conc}}conc{{/if}}">
+            <img src="{{img}}" alt="">
+            <span class="nm"><strong>{{name}}</strong>{{#if valued}}{{#if canEdit}}<span class="pt-cstep"><button type="button" data-action="condStep" data-subject="{{../composer.subject}}" data-condition-id="{{id}}" data-delta="-1" aria-label="{{localize 'ARCHUD.ActionHud.DnD.Conditions.Lower'}}">−</button><b>{{value}}</b><button type="button" data-action="condStep" data-subject="{{../composer.subject}}" data-condition-id="{{id}}" data-delta="1" aria-label="{{localize 'ARCHUD.ActionHud.DnD.Conditions.Raise'}}">+</button></span>{{else}}<b class="pt-cval">{{value}}</b>{{/if}}{{/if}}</span>
+            <p>{{text}}</p>
+            {{#if canEdit}}<button type="button" class="pt-cx" data-action="condRemove" data-subject="{{../composer.subject}}" data-condition-id="{{id}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.Conditions.Remove'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.Conditions.Remove'}}" data-tooltip-direction="UP"><i class="fa-solid fa-xmark"></i></button>{{else}}<span></span>{{/if}}
+          </div>
+          {{/each}}
+          {{#if composer.conditionAdd}}
+          <div class="pt-cadd"><select data-hud-addcond aria-label="{{localize 'ARCHUD.ActionHud.DnD.Conditions.Add'}}">{{#each composer.conditionAdd.choices}}<option value="{{slug}}">{{name}}</option>{{/each}}</select><button type="button" class="ah-btn sm" data-action="condAdd" data-subject="{{composer.subject}}"><i class="fa-solid fa-plus"></i>{{localize "ARCHUD.ActionHud.DnD.Conditions.Add"}}</button></div>
+          {{/if}}
+        </div>
+        {{/if}}
+
+        {{#if composer.historyRows.length}}
+        {{!-- This turn as a table: what each step took and how it went. --}}
+        <table class="pt-htbl">
+          <thead><tr><th></th><th>#</th><th>{{localize "ARCHUD.ActionHud.History.Action"}}</th><th>{{localize "ARCHUD.ActionHud.History.Cost"}}</th><th>{{localize "ARCHUD.ActionHud.History.Result"}}</th><th></th></tr></thead>
+          <tbody>
+            {{#each composer.historyRows}}
+            <tr>
+              <td class="c">{{#if selectable}}<button type="button" class="ah-chk {{#if selected}}on{{/if}}" data-action="selectHistory" data-index="{{index}}" aria-label="{{localize 'ARCHUD.ActionHud.History.Select'}}"><i class="fa-solid fa-check"></i></button>{{/if}}</td>
+              <td class="n">{{step}}</td>
+              <td><span class="pt-htn">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<strong>{{name}}</strong>{{#if item}}<small>{{item}}</small>{{/if}}</span></td>
+              <td class="g" {{#if partOf}}data-tooltip="{{partOf}}" data-tooltip-direction="UP"{{/if}}>{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}{{else}}—{{/if}}</td>
+              <td>{{#if result}}<span class="pt-hres {{result.cls}}">{{result.label}}{{#if result.total}}{{#if result.label}} · {{/if}}{{result.total}}{{/if}}</span>{{else}}—{{/if}}</td>
+              <td class="u"><button type="button" class="ah-btn sm" data-action="undoTo" data-index="{{index}}"><i class="fa-solid fa-rotate-left"></i>{{localize "ARCHUD.ActionHud.History.UndoTo"}}</button></td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{/if}}
+
+        {{#if composer.questionRows.length}}
+        {{!-- The GM's questions: bad failures on a fact a player asked about. --}}
+        <table class="pt-htbl pt-qtbl pt-asktbl">
+          <thead><tr><th>{{localize "ARCHUD.ActionHud.DnD.Question.Creature"}}</th><th>{{localize "ARCHUD.ActionHud.DnD.Question.AskedBy"}}</th><th>{{localize "ARCHUD.ActionHud.DnD.Question.Fact"}}</th><th>{{localize "ARCHUD.ActionHud.DnD.Real"}}</th><th>{{localize "ARCHUD.ActionHud.DnD.Question.FalseValue"}}</th><th></th></tr></thead>
+          <tbody>
+            {{#each composer.questionRows}}
+            <tr>
+              <td><span class="pt-htn pt-qwho">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-dragon"></i>{{/if}}<span><strong>{{name}}</strong></span></span></td>
+              <td>{{asker}}</td>
+              <td>{{fact}}</td>
+              <td class="pt-askreal">{{real}}</td>
+              <td><span class="pt-ilr">{{#if iwr}}<select class="pt-ilsel" data-q-type="{{id}}" aria-label="{{fact}}">{{#each options}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{#if hasValue}}<span class="pt-ilnum"><button type="button" data-action="qStep" data-id="{{id}}" data-step="-1">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-q-value="{{id}}" value="{{value}}" aria-label="{{fact}}"><button type="button" data-action="qStep" data-id="{{id}}" data-step="1">+</button></span>{{/if}}{{else}}<span class="pt-ilnum"><button type="button" data-action="qStep" data-id="{{id}}" data-step="-{{step}}">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-q-value="{{id}}" value="{{value}}" aria-label="{{fact}}"><button type="button" data-action="qStep" data-id="{{id}}" data-step="{{step}}">+</button></span>{{/if}}</span></td>
+              <td><span class="pt-askbtns"><button type="button" class="ah-btn primary" data-action="qSend" data-id="{{id}}">{{localize "ARCHUD.ActionHud.DnD.Question.Send"}}</button><button type="button" class="pt-ilx" data-action="qNone" data-id="{{id}}" aria-label="{{localize "ARCHUD.ActionHud.DnD.Question.none"}}" data-tooltip="{{localize "ARCHUD.ActionHud.DnD.Question.none"}}" data-tooltip-direction="UP"><i class="fa-solid fa-xmark"></i></button></span></td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{/if}}
+
+        {{#if composer.queueRows.length}}
+        {{!-- The GM's damage queue: every hit waiting in the scene, oldest first. --}}
+        <table class="pt-htbl pt-qtbl">
+          <thead><tr><th>{{localize "ARCHUD.ActionHud.Queue.Creature"}}</th><th>{{localize "ARCHUD.ActionHud.Queue.Result"}}</th><th>{{localize "ARCHUD.ActionHud.Queue.Damage"}}</th><th></th><th></th></tr></thead>
+          <tbody>
+            {{#each composer.queueRows}}
+            <tr {{#if @first}}class="next"{{/if}}>
+              <td><span class="pt-htn pt-qwho">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-user"></i>{{/if}}<span><strong>{{name}}</strong>{{#if by}}<small>{{#if fromImg}}<img src="{{fromImg}}" alt="">{{/if}}{{by}}{{#if item}} · {{item}}{{/if}}</small>{{else if item}}<small>{{item}}</small>{{/if}}</span></span></td>
+              <td>{{#if degree}}<span class="pt-hres {{degree}}">{{degLabel}}</span>{{#if attack}}<span class="pt-qatk"><i class="fa-solid fa-dice-d20"></i>{{attack}}</span>{{/if}}{{else}}—{{/if}}</td>
+              <td class="pt-qdm"><b>{{total}}</b>{{#if types}}<small>{{types}}</small>{{/if}}</td>
+              <td class="u"><span class="pt-qbtns">{{#each buttons}}<button type="button" class="pt-qb {{kind}} {{#if suggested}}sug{{/if}} {{#if on}}on{{/if}}" data-action="{{action}}" data-message-id="{{../id}}" data-actor="{{../actor}}" data-multiplier="{{multiplier}}" aria-label="{{tooltip}}" data-tooltip="{{tooltip}}" data-tooltip-direction="UP">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<span>{{label}}</span></button>{{/each}}</span></td>
+              <td class="u"><button type="button" class="pt-qx" data-action="dismissQueued" data-message-id="{{id}}" data-actor="{{actor}}" aria-label="{{localize 'ARCHUD.ActionHud.Queue.Dismiss'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Queue.Dismiss'}}" data-tooltip-direction="UP"><i class="fa-solid fa-xmark"></i></button></td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{/if}}
+
+        {{#if composer.macroEdit}}{{#with composer.macroEdit}}
+        {{!-- A macro's edit mode: the table first; a step clicked or New opens the list beside its own rows. Rows drag whole. --}}
+        {{#if split}}
+        <div class="pt-medit split">
+          <div class="pt-msteps" data-mc-list data-mc-scroll="list">
+            {{#each rows}}<div class="pt-mst {{#if on}}on{{/if}} {{#if missing}}off{{/if}}" data-mc-step="{{index}}" data-action="macroPick" data-index="{{index}}" {{#if missing}}data-tooltip="{{why}}" data-tooltip-direction="UP"{{/if}}><span class="n">{{step}}</span>{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="pic {{icon}}"></i>{{/if}}<span class="nm"><strong>{{name}}</strong>{{#if sub}}<small>{{sub}}</small>{{/if}}</span><span class="g">{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}{{/if}}</span><button type="button" class="pt-mdel" data-action="macroRemove" data-index="{{index}}" aria-label="{{../labels.remove}}" data-tooltip="{{../labels.remove}}" data-tooltip-direction="UP"><i class="fa-solid fa-xmark"></i></button></div>{{/each}}
+            {{#if adding}}<div class="pt-mst new on"><span class="n">{{next}}</span><i class="pic fa-solid fa-plus"></i><span class="nm"><strong data-mc-hi></strong></span><span class="g"></span><span></span></div>{{else}}<button type="button" class="ah-btn sm pt-mnew" data-action="macroNew"><i class="fa-solid fa-plus"></i>{{labels.new}}</button>{{/if}}
+          </div>
+          <div class="pt-mdet">
+            {{#if picker}}
+            <div class="pt-mpick">
+              <label class="pt-mfind"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search value="{{picker.query}}" placeholder="{{picker.placeholder}}" aria-label="{{picker.placeholder}}" autocomplete="off"></label>
+              <div class="pt-mkinds">{{#each picker.kinds}}<button type="button" class="pt-mkind {{#if on}}on{{/if}}" data-action="macroKind" data-kind="{{id}}">{{label}}<b>{{count}}</b></button>{{/each}}</div>
+              <div class="pt-mlist" data-mc-scroll="pick">{{#each picker.items}}<button type="button" class="pt-mli" data-action="macroAdd" data-action-id="{{id}}" data-search="{{search}}" {{#if hidden}}hidden{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<span>{{name}}</span>{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}{{/if}}</button>{{/each}}</div>
+            </div>
+            {{else}}{{#if step}}{{> "modules/archud-5e/templates/action-hud/partials/macro-step.hbs" step=step}}{{/if}}{{/if}}
+          </div>
+        </div>
+        {{else}}
+        <div class="pt-medit" data-mc-scroll="table">
+          <div class="pt-mwrap" data-mc-list>
+            <table class="pt-htbl pt-mtbl pt-medtbl">
+              <thead><tr><th class="n">#</th><th>{{labels.action}}</th><th class="ch">{{labels.choices}}</th><th class="g">{{labels.cost}}</th><th class="x"></th></tr></thead>
+              <tbody>
+                {{#each rows}}
+                <tr class="pt-mrow {{#if missing}}off{{/if}}" data-mc-step="{{index}}" data-action="macroPick" data-index="{{index}}" {{#if missing}}data-tooltip="{{why}}" data-tooltip-direction="UP"{{/if}}>
+                  <td class="n">{{step}}</td>
+                  <td><span class="pt-htn">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<strong>{{name}}</strong>{{#if item}}<small>{{item}}</small>{{/if}}</span></td>
+                  <td class="ch"><span class="pt-msum">{{#each sum}}<span>{{#if num}}<b>{{num}}</b>{{/if}}{{text}}</span>{{/each}}{{#each toggles}}<i class="{{icon}}" aria-label="{{label}}" data-tooltip="{{label}}" data-tooltip-direction="UP"></i>{{/each}}</span></td>
+                  <td class="g">{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}{{else}}—{{/if}}</td>
+                  <td class="x"><button type="button" class="pt-mdel" data-action="macroRemove" data-index="{{index}}" aria-label="{{../labels.remove}}" data-tooltip="{{../labels.remove}}" data-tooltip-direction="UP"><i class="fa-solid fa-xmark"></i></button></td>
+                </tr>
+                {{/each}}
+              </tbody>
+            </table>
+            <button type="button" class="ah-btn sm pt-mnew" data-action="macroNew"><i class="fa-solid fa-plus"></i>{{labels.new}}</button>
+          </div>
+        </div>
+        {{/if}}
+        {{/with}}{{/if}}
+        {{#if composer.macroRows.length}}
+        {{!-- A macro's steps before it runs: the Action History's table, without its choices. Scrolls when long. --}}
+        <div class="pt-mview" data-mc-scroll="view">
+        <table class="pt-htbl pt-mtbl">
+          <thead><tr><th>#</th><th>{{localize "ARCHUD.ActionHud.History.Action"}}</th><th>{{localize "ARCHUD.ActionHud.History.Cost"}}</th></tr></thead>
+          <tbody>
+            {{#each composer.macroRows}}
+            <tr {{#if missing}}class="off" data-tooltip="{{why}}" data-tooltip-direction="UP"{{/if}}>
+              <td class="n">{{step}}</td>
+              <td><span class="pt-htn">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<strong>{{name}}</strong>{{#if item}}<small>{{item}}</small>{{/if}}</span></td>
+              <td class="g">{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}{{else}}—{{/if}}</td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+        </div>
+        {{/if}}
+        {{#if composer.code}}<pre class="pt-mcode">{{{composer.code}}}</pre>{{/if}}
+
+        {{#if composer.list}}
+        <div class="ah-list">
+          {{#each composer.list}}
+          <div class="ah-lr k-{{../composer.kind}}">
+            {{#if (eq ../composer.kind "plan")}}
+            <span class="ah-pnum">{{step}}</span><i class="{{icon}}"></i>
+            <span class="ah-who"><strong>{{name}}</strong>{{#if targets}}<small>{{targets}}</small>{{/if}}</span>
+            <span>{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}{{/if}}</span>
+            <button type="button" class="ah-del" data-action="removePlanned" data-planned-id="{{id}}" aria-label="{{localize 'ARCHUD.ActionHud.Plan.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+            {{else}}
+            <i class="{{icon}}"></i>
+            <span class="ah-who"><strong>{{name}}</strong><small>{{trigger}}</small></span>
+            <span>{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}</span>
+            <button type="button" class="ah-btn sm" data-action="dropHeld" data-held-id="{{id}}">{{localize "ARCHUD.ActionHud.Held.Drop"}}</button>
+            <button type="button" class="ah-btn sm primary" data-action="fireHeld" data-held-id="{{id}}"><i class="fa-solid fa-play"></i>{{localize "ARCHUD.ActionHud.Held.Fire"}}</button>
+            {{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{#if composer.empty}}<p class="ah-note">{{composer.empty}}</p>{{/if}}
+      </div>
+
+      {{#if composer.out}}
+      <div class="pt-out {{#if composer.out.cards.length}}fb{{/if}} {{#with composer.out.many}}many {{#if wide}}wide{{/if}}{{/with}}" {{#with composer.out.many}}data-out-scroll="{{#if wide}}wide{{else}}side{{/if}}"{{/with}}>
+        {{#with composer.out.card}}{{> "modules/archud-5e/templates/action-hud/partials/outcome.hbs"}}{{/with}}
+        {{#if composer.out.many}}
+        <div class="pt-mts" style="--ah-mt-rows: {{composer.out.many.perColumn}}">
+          {{#each composer.out.cards}}
+          <div class="pt-mt {{#if ally}}ally{{/if}} {{#if focused}}on{{/if}}" data-action="focusTarget" data-token-id="{{id}}">
+            <img src="{{img}}" alt=""><span class="pt-mtname" data-tooltip="{{name}}" data-tooltip-direction="UP">{{name}}</span>
+            {{#if hasDeg}}<button type="button" class="{{degCls}}" data-action="saveCycle" data-token-id="{{id}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.ChangeResult'}}">{{degLabel}}</button>{{/if}}
+            {{#if amount}}<b class="pt-mtdmg">{{amount}}</b>{{/if}}
+            {{#with apply}}<button type="button" class="pt-mtap {{#if done}}done{{/if}}" data-action="applyDamage" data-token-id="{{tokenId}}" data-multiplier="{{multiplier}}" aria-label="{{label}}" data-tooltip="{{label}}" data-tooltip-direction="UP"><i class="{{icon}}"></i></button>{{/with}}
+          </div>
+          {{/each}}
+        </div>
+        {{else if composer.out.cards.length}}<div class="pt-sqs">{{#each composer.out.cards}}<div class="{{cls}}" data-action="focusTarget" data-token-id="{{id}}" data-tooltip="{{name}}" data-tooltip-direction="UP"><img class="pt-sqimg" src="{{img}}" alt="">{{#if hasDeg}}<button type="button" class="{{degCls}}" data-action="saveCycle" data-token-id="{{id}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.ChangeResult'}}">{{degLabel}}</button>{{/if}}<b class="pt-sqdmg">{{amount}}</b>{{#with apply}}<button type="button" class="pt-apply sq {{#if done}}done{{/if}}" data-action="applyDamage" data-token-id="{{tokenId}}" data-multiplier="{{multiplier}}" aria-label="{{label}}" data-tooltip="{{label}}" data-tooltip-direction="UP"><i class="{{icon}}"></i></button>{{/with}}<span class="pt-sqname">{{name}}</span></div>{{/each}}</div>{{/if}}
+      </div>
+      {{/if}}
+    {{/if}}
+    </div>
+  </div>
+  {{#if composer.foot}}
+  <div class="ah-f2">
+    {{#with composer.foot}}
+    {{#if secondary}}<button type="button" class="ah-btn ah-ib" data-action="{{secondary.action}}" {{#if secondary.disabled}}disabled{{/if}} aria-label="{{secondary.label}}" data-tooltip="{{secondary.label}}" data-tooltip-direction="UP"><i class="{{secondary.icon}}"></i>{{#if (eq secondary.action "resetIntel")}}<span class="px3-add">{{secondary.label}}</span>{{/if}}</button>{{/if}}
+    {{#if edit}}<button type="button" class="ah-btn ah-ib {{#if edit.on}}on{{/if}}" data-action="{{#if edit.action}}{{edit.action}}{{else}}macroEdit{{/if}}" aria-pressed="{{#if edit.on}}true{{else}}false{{/if}}" aria-label="{{edit.label}}" data-tooltip="{{edit.label}}" data-tooltip-direction="UP"><i class="fa-solid fa-pen"></i></button>{{/if}}
+    {{#if reset}}<button type="button" class="ah-btn" data-action="{{reset.action}}">{{reset.label}}</button>{{/if}}
+    {{#if note}}<span class="pt-fnote">{{note}}</span>{{/if}}
+    {{#if rollBar}}<span class="ah-rollbar">{{#each rollBar.toggles}}<button type="button" class="ah-rt {{#if active}}on{{/if}}" data-action="pickGlyph" data-key="{{key}}" data-value="{{value}}" data-toggle="1" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{label}}" data-tooltip="{{label}}" data-tooltip-direction="UP"><i class="{{icon}}"></i></button>{{/each}}<span class="ah-rbonus {{#if rollBar.bonusOn}}on{{/if}}" data-tooltip="{{rollBar.bonusTip}}" data-tooltip-direction="UP"><button type="button" data-action="stepBonus" data-delta="-1" aria-label="−1">−</button><b>{{rollBar.bonus}}</b><button type="button" data-action="stepBonus" data-delta="1" aria-label="+1">+</button></span></span>{{/if}}
+    <span class="ah-sp"></span>
+    {{#if chat}}<button type="button" class="ah-btn ah-ib" data-action="{{chat.action}}" aria-label="{{chat.label}}" data-tooltip="{{chat.label}}" data-tooltip-direction="UP"><i class="{{chat.icon}}"></i></button>{{/if}}
+    {{#if rules}}<button type="button" class="ah-btn ah-ib {{#if rules.on}}on{{/if}}" data-action="toggleRules" aria-pressed="{{#if rules.on}}true{{else}}false{{/if}}" aria-label="{{rules.label}}" data-tooltip="{{rules.label}}" data-tooltip-direction="UP"><i class="fa-solid fa-book-open"></i></button>{{/if}}
+    {{#if plan}}<button type="button" class="ah-btn" data-action="addToPlan"><i class="fa-solid fa-list-check"></i>{{localize "ARCHUD.ActionHud.Foot.AddToPlan"}}</button>{{/if}}
+    {{#if hold}}<button type="button" class="ah-btn" data-action="hold" {{#if hold.disabled}}disabled{{/if}}><i class="fa-solid fa-hand"></i>{{hold.label}}{{#with hold}}{{#if cost}}<span class="ah-bcost">{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}</span>{{/if}}{{/with}}</button>{{/if}}
+    {{#if alt}}<button type="button" class="ah-btn" data-action="{{alt.action}}" {{#if alt.kind}}data-kind="{{alt.kind}}"{{/if}}>{{alt.label}}{{#with alt}}{{#if cost}}<span class="ah-bcost">{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}</span>{{/if}}{{/with}}</button>{{/if}}
+    {{#if endTurn}}<span class="cr-split ah-endsplit"><button type="button" class="cr-go end" data-action="endTurn" data-tooltip="{{endTurn.label}}" data-tooltip-direction="UP"><i class="fa-solid fa-flag-checkered"></i><span class="two"><small>{{endTurn.verb}}</small><b>{{endTurn.label}}</b></span></button><button type="button" class="caret {{#if endTurn.menuOpen}}open{{/if}}" data-action="endMenu" aria-haspopup="menu" aria-expanded="{{#if endTurn.menuOpen}}true{{else}}false{{/if}}" data-tooltip="{{endTurn.menuTip}}" data-tooltip-direction="UP"><i class="fa-solid fa-chevron-up"></i></button>{{#if endTurn.menuOpen}}<span class="cr-menu" role="menu">{{#each endTurn.menu}}<button type="button" role="menuitem" data-action="{{action}}" {{#if disabled}}disabled{{/if}}><i class="{{icon}}"></i>{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</button>{{/each}}</span>{{/if}}</span>{{/if}}
+    {{#if cancel}}<button type="button" class="ah-btn" data-action="{{cancel.action}}"><i class="fa-solid fa-xmark"></i>{{cancel.label}}</button>{{/if}}
+    {{#if primary}}<span class="ah-pw {{#if primary.warning}}warn{{/if}}" {{#if primary.reason}}data-tooltip="{{primary.reason}}" data-tooltip-direction="UP"{{else if primary.warning}}data-tooltip="{{primary.warning}}" data-tooltip-direction="UP"{{/if}}><button type="button" class="ah-btn primary" data-action="{{primary.action}}" {{#if primary.kind}}data-kind="{{primary.kind}}"{{/if}} {{#if primary.disabled}}disabled{{/if}}><i class="{{primary.icon}}"></i>{{primary.label}}{{#with primary}}{{#if cost}}<span class="ah-bcost">{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=12}}</span>{{/if}}{{/with}}</button></span>{{/if}}
+    {{/with}}
+  </div>
+  {{/if}}
+</div>

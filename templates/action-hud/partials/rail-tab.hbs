@@ -1,0 +1,1 @@
+<button type="button" class="{{#if tab.active}}on{{/if}} {{#if tab.empty}}empty{{/if}}" data-action="setTab" data-tab="{{tab.id}}" {{#unless tab.active}}data-tooltip="{{localize tab.label}}" data-tooltip-direction="UP"{{/unless}}><i class="{{tab.icon}}"></i>{{#if tab.active}}<span>{{localize tab.label}}</span>{{/if}}<b>{{tab.count}}</b></button>

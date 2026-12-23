@@ -1,0 +1,10 @@
+{{!-- A macro step's own choices in edit mode: the rows its composer has. --}}
+<div class="ah-ascr pt-mrows">
+  {{#if step.levelRow}}
+  <div class="ah-lv level">
+    <span class="ah-k2">{{step.levelRow.caption}}</span>
+    <span class="ah-levels" style="grid-template-columns: repeat({{step.levelRow.levels.length}}, minmax(0, 1fr))">{{#each step.levelRow.levels}}<button type="button" class="ah-tn {{#if active}}cur{{/if}} {{#if disabled}}lock{{/if}}" data-action="setLevel" data-level="{{value}}" {{#if disabled}}data-disabled="1"{{/if}}>{{label}}</button>{{/each}}</span>
+  </div>
+  {{/if}}
+  {{#if step.groups.length}}{{> "modules/archud-5e/templates/action-hud/partials/glyphs.hbs" groups=step.groups}}{{/if}}
+</div>

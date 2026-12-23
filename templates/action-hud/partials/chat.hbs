@@ -1,0 +1,34 @@
+<button type="button" class="ah-grip {{#if chat.layout.up}}hot{{/if}}" data-hud-grip aria-label="{{localize 'ARCHUD.ActionHud.Chat.Grip'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Chat.Grip'}}" data-tooltip-direction="UP"><i class="fa-solid fa-grip-lines"></i></button>
+<div class="ah-chat">
+  <div class="ah-msgs" data-hud-chat-log>
+    <div class="ah-msgs-in">
+      {{#each chat.entries}}
+      {{#if (eq kind "say")}}
+      <div class="ah-cc say"><i class="{{icon}}"></i><span class="h">{{head}}<em>{{time}}{{#if whisper}} · {{localize "ARCHUD.ActionHud.Chat.Whisper"}}{{/if}}</em></span><span class="t {{#if quote}}quote{{/if}} {{#if emote}}emote{{/if}}">{{text}}</span></div>
+      {{else}}
+      <div class="ah-cc tone-{{tone}} {{#if open}}open{{/if}} {{#if expandable}}x{{/if}}" {{#if expandable}}data-action="toggleChatCard" data-message-id="{{id}}"{{/if}}>
+        <i class="{{icon}}"></i>
+        <span class="h">{{head}}<em>{{time}}{{#if whisper}} · {{localize "ARCHUD.ActionHud.Chat.Whisper"}}{{/if}}</em></span>
+        <span class="t">{{#if outcome}}<span class="o {{outcome.tone}}">{{outcome.label}}</span> {{/if}}{{#if total}}<b>{{total}}</b> {{/if}}{{text}}{{#if ask}}<span class="ah-qacts">{{#each ask}}<button type="button" class="{{kind}}" data-action="answerQuestion" data-answer="{{kind}}" data-message-id="{{../id}}">{{label}}</button>{{/each}}</span>{{/if}}</span>
+        {{#if result}}<span class="res"><b>{{result.value}}</b><small>{{result.label}}</small></span>{{/if}}
+        {{#if open}}
+        <div class="more">
+          {{#each details}}<div><span>{{label}}</span><span>{{text}}</span><em>{{note}}</em></div>{{/each}}
+          {{#unless details.length}}<div><span></span><span>{{text}}</span><em></em></div>{{/unless}}
+          <div class="acts">
+            <button type="button" class="ah-btn sm" data-action="chatFullCard" data-message-id="{{id}}"><i class="fa-solid fa-up-right-from-square"></i>{{localize "ARCHUD.ActionHud.Chat.FullCard"}}</button>
+            <button type="button" class="ah-btn sm" data-action="toggleChatCard" data-message-id="{{id}}"><i class="fa-solid fa-chevron-up"></i>{{localize "ARCHUD.ActionHud.Chat.Less"}}</button>
+          </div>
+        </div>
+        {{/if}}
+      </div>
+      {{/if}}
+      {{/each}}
+      {{#unless chat.entries.length}}<p class="ah-note">{{localize "ARCHUD.ActionHud.Chat.Empty"}}</p>{{/unless}}
+    </div>
+  </div>
+  <div class="ah-cin">
+    <input type="text" data-hud-chat value="{{chat.draft}}" placeholder="{{localize 'ARCHUD.ActionHud.Chat.Placeholder'}}" aria-label="{{localize 'ARCHUD.ActionHud.Chat.Placeholder'}}" autocomplete="off">
+    <button type="button" data-action="sendChat" aria-label="{{localize 'ARCHUD.ActionHud.Chat.Send'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Chat.Send'}}" data-tooltip-direction="UP"><i class="fa-solid fa-paper-plane"></i></button>
+  </div>
+</div>

@@ -1,0 +1,23 @@
+{{!-- The Study reveal order: a number to type, the fact's name, up and down arrows; a row drags too. --}}
+<div class="aor-wrap">
+<div class="aor">
+  <ol class="aor-list">
+    {{#each rows}}
+    <li draggable="true" data-fact="{{fact}}">
+      <input type="text" class="aor-n" value="{{n}}" data-fact="{{fact}}" inputmode="numeric" maxlength="2" spellcheck="false" aria-label="{{position}}">
+      <span class="aor-name">{{label}}</span>
+      <span class="aor-arr">
+        <button type="button" data-action="orderMove" data-fact="{{fact}}" data-step="-1" {{#if first}}disabled{{/if}} aria-label="{{../up}}"><i class="fa-solid fa-chevron-up"></i></button>
+        <button type="button" data-action="orderMove" data-fact="{{fact}}" data-step="1" {{#if last}}disabled{{/if}} aria-label="{{../down}}"><i class="fa-solid fa-chevron-down"></i></button>
+      </span>
+    </li>
+    {{/each}}
+  </ol>
+</div>
+<footer class="aor-foot">
+  <button type="button" class="ghost" data-action="orderDefault">{{reset}}</button>
+  <span class="sp"></span>
+  <button type="button" class="ghost" data-action="orderCancel">{{cancel}}</button>
+  <button type="button" data-action="orderSave">{{save}}</button>
+</footer>
+</div>

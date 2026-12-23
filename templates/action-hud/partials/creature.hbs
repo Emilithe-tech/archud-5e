@@ -1,0 +1,159 @@
+{{!-- The GM's creature panel. Rows are picks; the footer rolls the pick. --}}
+<div class="ah-cp k-creature norow {{creature.cls}}" data-creature-panel>
+  <div class="ah-h2">
+    <span class="ah-sname">{{creature.header.name}}</span>
+    <span class="ah-ssub">{{creature.header.sub}}</span>
+  </div>
+  <div class="cr-body">
+    {{#if creature.detail}}
+    {{!-- A character's All tab, list + detail: a compact list on the left, the picked one on the right. --}}
+    <div class="al-two">
+      <div class="al-left">
+        <label class="cr-search"><i class="fa-solid fa-magnifying-glass"></i>{{#if creature.searchLabel}}<input type="text" data-cr-search value="{{creature.query}}" placeholder="{{creature.searchLabel}}" aria-label="{{creature.searchLabel}}" autocomplete="off" spellcheck="false">{{else}}<input type="text" data-cr-search value="{{creature.query}}" placeholder="{{localize 'ARCHUD.ActionHud.Creature.Search'}}" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Search'}}" autocomplete="off" spellcheck="false">{{/if}}</label>
+        <div class="al-filter" role="group" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Index'}}">{{#each creature.detail.filters}}<button type="button" class="{{#if on}}on{{/if}} {{#if none}}none{{/if}}" data-action="crCat" data-cat="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}<b>{{count}}</b></button>{{/each}}</div>
+        <div class="al-list cr-scroll" data-cr-scroll role="listbox" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Index'}}">
+          {{#each creature.detail.groups}}
+          {{#if sub}}<div class="cr-sub" data-cr-sub>{{label}}</div>{{/if}}
+          {{#each items}}<div role="option" tabindex="0" class="al-li {{#if on}}on{{/if}} {{#if off}}off{{/if}}" data-action="crPick" data-row-id="{{id}}" data-search="{{search}}" aria-selected="{{#if on}}true{{else}}false{{/if}}" {{#if tip}}data-tooltip="{{tip}}" data-tooltip-direction="RIGHT"{{/if}}><span class="c">{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=10}}{{/if}}</span><strong>{{name}}</strong><b class="{{#if atk}}atk{{/if}}">{{num}}</b></div>{{/each}}
+          {{/each}}
+        </div>
+      </div>
+      <div class="al-detail cr-scroll">
+        {{#with creature.detail.pick}}
+        <div class="hd"><strong>{{name}}</strong>{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=15}}{{/if}}<span class="cr-tr">{{#each traits}}<em class="{{#unless em}}n{{/unless}}">{{label}}</em>{{/each}}</span></div>
+        {{#if blocked}}<p class="al-why"><i class="fa-solid fa-lock"></i>{{blocked}}</p>{{/if}}
+        {{#if roll}}<div class="gives"><span class="k">{{roll.label}}</span><span class="v"><b class="num {{#unless roll.atk}}mod{{/unless}}">{{roll.value}}</b>{{#if damage.length}}<span class="cr-dmg">{{#each damage}}{{#if plus}}<span class="plus">+</span>{{/if}}<span>{{formula}}</span>{{#if img}}<img src="{{img}}" class="cr-dt" alt="{{type}}" data-tooltip="{{type}}">{{else if type}}<small>{{type}}</small>{{/if}}{{/each}}</span>{{/if}}{{#if range}}<span class="rng">{{range}}</span>{{/if}}</span></div>{{/if}}
+                {{> "modules/archud-5e/templates/action-hud/partials/cr-rowtext.hbs"}}
+        {{else}}<p class="al-hint"><i class="fa-solid fa-hand-pointer"></i>{{localize "ARCHUD.ActionHud.Creature.PickOne"}}</p>
+        {{/with}}
+      </div>
+    </div>
+    {{else}}
+    <div class="cr-all">
+      <nav class="cr-idx" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Index'}}">
+        {{#each creature.index}}{{#if hr}}<hr>{{else}}<button type="button" class="{{#if on}}on{{/if}} {{#if none}}none{{/if}} {{id}}" data-action="crCat" data-cat="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"><i class="{{icon}}"></i>{{label}}{{#if hasCount}}<b>{{count}}</b>{{/if}}</button>{{/if}}{{/each}}
+      </nav>
+      <div class="cr-main">
+        <label class="cr-search"><i class="fa-solid fa-magnifying-glass"></i>{{#if creature.searchLabel}}<input type="text" data-cr-search value="{{creature.query}}" placeholder="{{creature.searchLabel}}" aria-label="{{creature.searchLabel}}" autocomplete="off" spellcheck="false">{{else}}<input type="text" data-cr-search value="{{creature.query}}" placeholder="{{localize 'ARCHUD.ActionHud.Creature.Search'}}" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Search'}}" autocomplete="off" spellcheck="false">{{/if}}</label>
+        <div class="cr-scroll {{#unless creature.isAll}}cr-fit{{/unless}}" data-cr-scroll>
+          {{#if creature.sections.length}}
+          {{#if creature.columns}}<div class="cr-cols"><span>{{localize "ARCHUD.ActionHud.Creature.Col.name"}}</span><span class="r">{{localize "ARCHUD.ActionHud.Creature.Col.roll"}}</span><span>{{localize "ARCHUD.ActionHud.Creature.Col.effect"}}</span><span class="r">{{localize "ARCHUD.ActionHud.Creature.Col.range"}}</span><span class="r">{{#if creature.colLast}}{{creature.colLast}}{{else}}{{localize "ARCHUD.ActionHud.Creature.Col.recharge"}}{{/if}}</span></div>{{/if}}
+          <div class="cr-list" role="listbox" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Index'}}">
+            {{#each creature.sections}}
+            {{#if sub}}<div class="cr-sub" data-cr-sub>{{label}}</div>{{/if}}
+            {{#each rows}}
+            <div role="option" tabindex="0" class="cr-row {{#if on}}on{{/if}} {{#if waiting}}waiting{{/if}}" data-action="crPick" data-row-id="{{id}}" data-search="{{search}}" aria-selected="{{#if on}}true{{else}}false{{/if}}">
+              <span class="top"><strong>{{name}}</strong>{{#if nameCost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=nameCost size=10}}{{/if}}</span>
+              <span class="bon {{#if dc}}dc{{/if}} {{#if mod}}mod{{/if}}" {{#if rollTip}}data-tooltip="{{rollTip}}" data-tooltip-direction="UP"{{/if}}>{{#if roll}}{{roll}}{{else if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=13}}{{/if}}</span>
+              <span class="dmg">{{#if damage.length}}<span class="cr-dmg">{{#each damage}}{{#if plus}}<span class="plus">+</span>{{/if}}<span>{{formula}}</span>{{#if img}}<img src="{{img}}" class="cr-dt" alt="{{type}}" data-tooltip="{{type}}">{{else if type}}<small>{{type}}</small>{{/if}}{{/each}}</span>{{else if effect}}<span class="cr-txt" data-tooltip="{{effectTip}}" data-tooltip-direction="UP">{{effect}}</span>{{/if}}</span>
+              <span class="rng">{{#if range}}{{range}}<small>{{rangeUnit}}</small>{{/if}}</span>
+              {{#if rch}}<span class="rch {{#if rch.on}}on{{/if}}" data-tooltip="{{rch.tip}}" data-tooltip-direction="UP">{{#if rch.icon}}<i class="{{rch.icon}}"></i>{{/if}}{{rch.label}}</span>{{else}}<span class="rch">—</span>{{/if}}
+              <span class="cr-tr">{{#each traits}}<em class="{{#unless em}}n{{/unless}}">{{label}}</em>{{/each}}</span>
+            </div>
+            {{#if out}}<div class="cr-out">{{#with out}}{{> "modules/archud-5e/templates/action-hud/partials/outcome.hbs"}}{{/with}}</div>{{/if}}
+            {{#if on}}<div class="cr-rules">{{#if noRules}}<p class="none">{{localize "ARCHUD.ActionHud.Creature.NoText"}}</p>{{/if}}{{#each rules}}{{#if rule}}<hr>{{else if head}}<h4>{{head}}</h4>{{else}}<p {{#if bullet}}class="li"{{/if}}>{{#if label}}<b>{{label}}</b> {{/if}}{{#each parts}}{{text}}{{/each}}</p>{{/if}}{{/each}}</div>{{/if}}
+            {{/each}}
+            {{#each lines}}
+            <div class="al-line {{#if picked}}on{{/if}}"><span class="sk">{{label}}{{#if mod}}<b>{{mod}}</b>{{/if}}{{#if note}}<small>{{note}}</small>{{/if}}</span><span class="al-chips">{{#each chips}}<button type="button" class="al-chip {{#if atk}}atk{{/if}} {{#if on}}on{{/if}} {{#if off}}off{{/if}}" data-action="crPick" data-row-id="{{id}}" data-search="{{search}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if tip}}data-tooltip="{{tip}}" data-tooltip-direction="UP"{{/if}}>{{name}}{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=9}}{{/if}}{{#if num}}<b>{{num}}</b>{{/if}}</button>{{/each}}</span></div>
+            {{#if picked}}{{> "modules/archud-5e/templates/action-hud/partials/cr-rowtext.hbs"}}{{/if}}
+            {{/each}}
+            {{/each}}
+          </div>
+          {{/if}}
+
+          {{#with creature.conditions}}
+          {{#if ../creature.isAll}}<h4 class="cr-h">{{localize "ARCHUD.ActionHud.Creature.Cat.conditions"}}<b>{{rows.length}}</b></h4>{{/if}}
+          {{#if turn}}<div class="cr-turn">{{#each turn.notes}}<em>{{this}}</em>{{/each}}</div>{{/if}}
+          {{#each rows}}
+          <div class="cr-cond">
+            <img src="{{img}}" alt="">
+            <span class="cr-nm"><strong>{{label}}{{#if from}} <span class="from">{{localize "ARCHUD.ActionHud.Creature.From" name=from}}</span>{{/if}}</strong><small>{{text}}</small></span>
+            <span class="cr-cbtns"><button type="button" class="cr-chat" data-action="condChat" data-subject="self" data-condition-id="{{id}}">{{localize "ARCHUD.ActionHud.DnD.Conditions.Chat"}}</button>{{#if own}}{{#if ../canEdit}}<button type="button" class="cr-chat" data-action="condRemove" data-subject="self" data-condition-id="{{id}}">{{localize "ARCHUD.ActionHud.DnD.Conditions.Remove"}}</button>{{/if}}{{/if}}</span>
+          </div>
+          {{else}}<p class="cr-none">{{localize "ARCHUD.ActionHud.Creature.NoConditions"}}</p>
+          {{/each}}
+          {{#if canEdit}}{{#if choices.length}}<div class="cr-add"><i class="fa-solid fa-plus"></i><span>{{localize "ARCHUD.ActionHud.Creature.AddCondition"}}</span><select data-hud-addcond aria-label="{{localize 'ARCHUD.ActionHud.DnD.Conditions.Add'}}">{{#each choices}}<option value="{{slug}}">{{name}}</option>{{/each}}</select><button type="button" class="cr-chat" data-action="condAdd" data-subject="self">{{localize "ARCHUD.ActionHud.DnD.Conditions.Add"}}</button></div>{{/if}}{{/if}}
+          {{/with}}
+
+          {{#with creature.intel}}
+          {{#if ../creature.isAll}}<h4 class="cr-h">{{localize "ARCHUD.ActionHud.Creature.Cat.intel"}}<b>{{count}}</b></h4>{{/if}}
+          <div class="cr-top">
+            <span class="lvl">{{localize "ARCHUD.ActionHud.DnD.CRWord"}} <b>{{level}}</b>{{#if levelLie}}<span class="cr-lie" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.FalseValue'}}"><i class="fa-solid fa-masks-theater"></i>{{levelLie}}</span>{{/if}}{{#if editable}}<button type="button" class="cr-eye {{#if levelKnown}}on{{/if}} {{#if levelLie}}lie{{/if}}" data-action="crFact" data-fact="level" aria-pressed="{{#if levelKnown}}true{{else}}false{{/if}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Creature.EyeTip'}}"><i class="fa-solid {{#if levelKnown}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</span>
+            <span class="sep"></span><span>{{localize "ARCHUD.ActionHud.DnD.PartyKnows"}}</span><b>{{count}}</b>
+            <span class="ah-sp"></span>
+            {{#if editable}}<button type="button" class="ah-btn sm" data-action="crFactsAll" data-on="1"><i class="fa-solid fa-eye"></i>{{localize "ARCHUD.ActionHud.Creature.ShowAll"}}</button><button type="button" class="ah-btn sm" data-action="crFactsAll" data-on="0"><i class="fa-solid fa-eye-slash"></i>{{localize "ARCHUD.ActionHud.Creature.HideAll"}}</button>{{/if}}
+          </div>
+          {{#if recall.length}}<div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Recall"}}</span><div>{{#each recall}}<span class="cr-sk">{{label}} <b>DC {{dc}}</b></span>{{/each}}</div></div>{{/if}}
+          <div class="cr-two">
+            {{#each groups}}
+            <div><h4>{{label}}<small>{{count}}</small>{{#if ../editable}}<button type="button" class="cr-eye {{#if all}}on{{/if}}" data-action="crFactsGroup" data-group="{{key}}" data-on="{{#if all}}0{{else}}1{{/if}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Creature.GroupEyeTip'}}"><i class="fa-solid fa-eye"></i></button>{{else}}<span></span>{{/if}}</h4>
+              <div class="cr-rows">{{#each rows}}<div class="cr-r {{#unless known}}hid{{/unless}}"><span class="cap">{{label}}</span><span class="val {{#if word}}word{{/if}}">{{#if bar}}<span class="cr-hbar"><i style="width: {{bar}}%"></i></span>{{/if}}{{#if tags}}{{#each tags}}<span class="cr-t">{{this}}</span>{{/each}}{{else}}{{text}}{{/if}}{{#if lie}}<span class="cr-lie" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.FalseValue'}}"><i class="fa-solid fa-masks-theater"></i>{{lie}}</span>{{/if}}</span>{{#if ../../editable}}<button type="button" class="cr-eye {{#if known}}on{{/if}} {{#if lie}}lie{{/if}}" data-action="crFact" data-fact="{{fact}}" aria-pressed="{{#if known}}true{{else}}false{{/if}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Creature.EyeTip'}}"><i class="fa-solid {{#if known}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{else}}<span></span>{{/if}}</div>{{/each}}</div>
+            </div>
+            {{/each}}
+          </div>
+          {{/with}}
+
+          {{#with creature.notes}}
+          <h4 class="cr-h">{{localize "ARCHUD.ActionHud.Creature.Cat.notes"}}</h4>
+          {{#if empty}}<p class="cr-none">{{localize "ARCHUD.ActionHud.Creature.NoNotes"}}</p>{{/if}}
+          {{#if blurb}}<div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Blurb"}}</span><div>{{blurb}}</div></div>{{/if}}
+          {{#if pub}}<div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.PublicNotes"}}</span><div>{{pub}}</div></div>{{/if}}
+          {{#if priv}}<div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.GmNotes"}}</span><div>{{priv}}</div></div>{{/if}}
+          {{/with}}
+
+          {{#with creature.stats}}
+          <h4 class="cr-h">{{localize "ARCHUD.ActionHud.Creature.Cat.stats"}}<small>{{localize "ARCHUD.ActionHud.Creature.StatsSub"}}</small></h4>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Senses"}}</span><div><span class="cr-sk">{{localize "ARCHUD.ActionHud.DnD.PassiveTip"}} <b>{{perception}}</b></span><span class="cr-sk">{{localize "ARCHUD.ActionHud.DnD.InitTip"}} <b>{{initiative}}</b></span>{{#each senses}}<span>{{this}}</span>{{/each}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.SpeedLabel"}}</span><div>{{#each speeds}}<span>{{label}} {{value}} {{unit}}</span>{{#unless @last}}<span class="dot">·</span>{{/unless}}{{/each}}{{#if immobile}}<span class="cr-why"><i class="fa-solid fa-lock"></i>{{immobile}}</span>{{/if}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Skills"}}</span><div>{{#each skills}}<span class="cr-sk {{#unless trained}}un{{/unless}}">{{label}} <b>{{mod}}</b></span>{{/each}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Attributes"}}</span><div>{{#each attributes}}<span>{{label}} {{mod}}</span>{{#unless @last}}<span class="dot">·</span>{{/unless}}{{/each}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Languages"}}</span><div>{{#each languages}}<span>{{this}}</span>{{else}}{{localize "ARCHUD.ActionHud.Creature.None"}}{{/each}}</div></div>
+          {{/with}}
+
+          {{#with creature.defenses}}
+          <h4 class="cr-h">{{localize "ARCHUD.ActionHud.Creature.Cat.defenses"}}</h4>
+          <div class="cr-def">
+            <div class="cr-d"><em>{{localize "ARCHUD.ActionHud.Creature.Fact.ac"}}</em><b class="{{#if acNote}}low{{/if}}">{{ac}}</b>{{#if acNote}}<small>{{acNote}}</small>{{/if}}</div>
+            <div class="cr-d wide"><em>{{localize "ARCHUD.ActionHud.Creature.Fact.hp"}}</em><b>{{hp.value}}/{{hp.max}}{{#if hp.temp}} <small>+{{hp.temp}}</small>{{/if}}</b><span class="cr-bar"><i style="width: {{hp.percent}}%"></i></span></div>
+            {{#each saves}}<div class="cr-d"><em>{{label}}</em><b>{{value}}</b></div>{{/each}}
+          </div>
+          {{#if legendary}}<div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.DnD.LegResTip"}}</span><div>{{legendary}}</div></div>{{/if}}
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Fact.immunities"}}</span><div>{{#each immunities}}<span class="cr-sk iwr">{{this}}</span>{{else}}{{localize "ARCHUD.ActionHud.Creature.None"}}{{/each}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Fact.resistances"}}</span><div>{{#each resistances}}<span class="cr-sk iwr">{{this}}</span>{{else}}{{localize "ARCHUD.ActionHud.Creature.None"}}{{/each}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Fact.vulnerabilities"}}</span><div>{{#each vulnerabilities}}<span class="cr-sk iwr">{{this}}</span>{{else}}{{localize "ARCHUD.ActionHud.Creature.None"}}{{/each}}</div></div>
+          <div class="cr-kv"><span>{{localize "ARCHUD.ActionHud.Creature.Fact.conditions"}}</span><div>{{#each conditions}}<span class="cr-sk iwr">{{this}}</span>{{else}}{{localize "ARCHUD.ActionHud.Creature.None"}}{{/each}}</div></div>
+          {{/with}}
+
+          {{#with creature.inventory}}
+          <h4 class="cr-h">{{localize "ARCHUD.ActionHud.Creature.Cat.inventory"}}<b>{{rows.length}}</b></h4>
+          {{#each rows}}<div class="cr-inv"><img src="{{img}}" alt=""><span>{{name}}</span>{{#if qty}}<b>×{{quantity}}</b>{{/if}}<button type="button" class="cr-chat" data-action="crItem" data-item-id="{{id}}">{{localize "ARCHUD.ActionHud.Creature.Open"}}</button></div>{{else}}<p class="cr-none">{{localize "ARCHUD.ActionHud.Creature.NoItems"}}</p>{{/each}}
+          {{/with}}
+        </div>
+      </div>
+    </div>
+    {{/if}}
+  </div>
+  {{#with creature.footer}}
+  <div class="ah-f2 cr-foot">
+    <button type="button" class="ah-btn ico" data-action="crSheet" data-tooltip="{{localize 'ARCHUD.ActionHud.Creature.Sheet'}}" aria-label="{{localize 'ARCHUD.ActionHud.Creature.Sheet'}}"><i class="fa-solid fa-file-lines"></i></button>
+    {{#if blocks}}<div class="cr-blocks">
+      {{#if tokens}}<div class="cr-toks">{{#each tokens}}<span class="ah-tok {{key}} {{#if spent}}spent{{/if}}" data-tooltip="{{tip}}" data-tooltip-direction="UP"><span class="ah-pg {{cls}} {{#if spent}}spent{{/if}}" style="--ds: 15px"></span><em>{{label}}</em>{{#if many}}<b>{{left}}</b>{{/if}}</span>{{/each}}</div>{{/if}}
+      {{#with legendary}}<div data-tooltip="{{tip}}" data-tooltip-direction="UP"><em>{{localize "ARCHUD.ActionHud.DnD.Turn.legendary"}}</em><b>{{#each pips}}<span class="ah-pg lg {{#unless on}}spent{{/unless}}" style="--ds: 12px"></span>{{/each}}</b></div>{{/with}}
+      {{#with attacks}}<div data-tooltip="{{name}}" data-tooltip-direction="UP"><em>{{localize "ARCHUD.ActionHud.DnD.AttacksLeft"}}</em><b class="cr-apips">{{#each pips}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}<span>{{left}}/{{max}}</span></b></div>{{/with}}
+      {{#if conditions.length}}<div><em>{{localize "ARCHUD.ActionHud.Creature.Cat.conditions"}}</em><span class="v icons">{{#each conditions}}<span class="cr-ci" data-tooltip="{{tip}}" data-tooltip-direction="UP"><img src="{{img}}" alt="">{{#if value}}<b>{{value}}</b>{{/if}}</span>{{/each}}</span></div>{{/if}}
+      <div class="sp"></div>
+    </div>{{else}}<span class="ah-sp"></span>{{/if}}
+    <span class="cr-split {{#unless go}}idle{{/unless}}">
+      {{#if go}}
+      <span class="cr-gow" {{#if go.disabled}}data-tooltip="{{go.tip}}" data-tooltip-direction="UP"{{/if}}><button type="button" class="cr-go {{#if go.end}}end{{/if}}" data-action="{{#if go.end}}endTurn{{else}}crGo{{/if}}" {{#if go.disabled}}disabled{{else}}data-tooltip="{{go.tip}}" data-tooltip-direction="UP"{{/if}}><i class="{{#if go.icon}}{{go.icon}}{{else}}fa-solid fa-dice-d20{{/if}}"></i><span class="two"><small>{{go.verb}}</small><b>{{go.name}}</b></span></button></span>
+      {{else if suggestion}}
+      <button type="button" class="cr-go sug" data-action="crPick" data-row-id="{{suggestion.id}}" data-tooltip="{{suggestion.tip}}" data-tooltip-direction="UP"><i class="fa-solid fa-lightbulb"></i><span class="two"><small>{{localize "ARCHUD.ActionHud.Creature.Suggested"}}</small><b>{{suggestion.name}}<em>{{suggestion.damage}}</em></b></span></button>
+      {{else}}
+      <button type="button" class="cr-go sug" disabled><i class="fa-solid fa-hand-pointer"></i><span class="two"><small>{{localize "ARCHUD.ActionHud.Creature.Nothing"}}</small><b>{{localize "ARCHUD.ActionHud.Creature.PickOne"}}</b></span></button>
+      {{/if}}
+      <button type="button" class="caret {{#if menuOpen}}open{{/if}}" data-action="crMenu" aria-haspopup="menu" aria-expanded="{{#if menuOpen}}true{{else}}false{{/if}}" data-tooltip="{{menuTip}}" data-tooltip-direction="UP"><i class="fa-solid fa-chevron-up"></i></button>
+      {{#if menuOpen}}<span class="cr-menu" role="menu">{{#each menu}}<button type="button" role="menuitem" data-action="crMenuPick" data-pick="{{id}}" {{#if disabled}}disabled{{/if}}><i class="{{icon}}"></i>{{label}}</button>{{/each}}</span>{{/if}}
+    </span>
+  </div>
+  {{/with}}
+</div>

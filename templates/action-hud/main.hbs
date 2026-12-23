@@ -1,0 +1,72 @@
+<section class="ah-col ah-mid {{#if party.count}}has-ptab{{/if}} {{#if composer}}up{{/if}} {{#if creature}}up cr-tall{{/if}} {{#if allCards}}up cr-tall{{/if}} {{#if motion.open}}m-open{{/if}} {{#if motion.swap}}m-swap{{/if}} {{#if motion.close}}m-close{{/if}} {{#if motion.cards}}m-cards{{/if}} {{#if motion.search}}m-search{{/if}} {{#if motion.roster}}m-roster{{/if}}">
+  {{!-- The Party tab rides on the middle column, open or closed; pinned heroes sit beside it. --}}
+  {{#if party.count}}<button type="button" class="pt-ptab {{#if (eq state.composer.kind "party")}}on{{/if}}" data-action="openParty" aria-expanded="{{#if (eq state.composer.kind "party")}}true{{else}}false{{/if}}" data-tooltip="{{localize 'ARCHUD.ActionHud.PartyCards.Tip'}}" data-tooltip-direction="UP"><span class="ah-pstack">{{#each party.stack}}<span class="ah-pimg {{#if down}}down{{/if}}"><img src="{{img}}" alt=""></span>{{/each}}</span><span>{{localize "ARCHUD.ActionHud.Party.Label"}}</span><i class="fa-solid {{#if (eq state.composer.kind "party")}}fa-chevron-down{{else}}fa-chevron-up{{/if}}"></i></button>{{/if}}
+  {{#if party.pins.length}}
+  <div class="pt-pins">{{#each party.pins}}<div class="pt-pin {{#if open}}on{{/if}} {{#if down}}down{{/if}} {{statusTone}}" data-action="openMember" data-member-id="{{id}}" data-tooltip="{{tip}}" data-tooltip-direction="UP">
+    <span class="ah-pimg {{fidelity}} {{#if down}}down{{/if}}"><img src="{{img}}" alt=""></span>
+    <span class="ah-plw"><strong>{{name}}</strong><span class="ah-plb"><i style="width: {{share}}%"></i></span></span>
+    <b class="ah-plhp">{{hp}}</b>
+    <button type="button" class="ah-rpin on" data-action="pinMember" data-member-id="{{id}}" aria-label="{{localize 'ARCHUD.ActionHud.Party.Unpin'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Party.Unpin'}}" data-tooltip-direction="UP"><i class="fa-solid fa-thumbtack"></i></button>
+  </div>{{/each}}</div>
+  {{/if}}
+  {{#if panelGrip}}<button type="button" class="pt-pgrip" data-panel-grip aria-label="{{localize 'ARCHUD.ActionHud.All.Grip'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.All.Grip'}}" data-tooltip-direction="UP"><i class="fa-solid fa-grip-lines"></i></button>{{/if}}
+  {{#if creature}}
+  {{> "modules/archud-5e/templates/action-hud/partials/creature.hbs" creature=creature}}
+  {{else if cardsView}}
+  <div class="ah-inner {{#if allCards}}al-cardsview{{/if}}">
+    <div class="ah-turn">
+      {{!-- Search and filters as one group on the left, the turn in the middle, End Turn on the right; the page arrows sit beside the cards. --}}
+      {{#if allCards}}
+      {{!-- A character's All tab as cards: one search across everything, and a button per kind to jump to it. --}}
+      <span class="pt-browse al-browse">
+        <label class="cr-search al-sfield"><i class="fa-solid fa-magnifying-glass"></i><input type="text" data-al-search value="{{allCards.query}}" placeholder="{{allCards.searchLabel}}" aria-label="{{allCards.searchLabel}}" autocomplete="off" spellcheck="false"></label>
+        <span class="al-jump">{{#each allCards.sections}}<button type="button" data-al-jump="{{key}}">{{label}}<b>{{count}}</b></button>{{/each}}</span>
+      </span>
+      {{else}}
+      <span class="pt-browse {{#if searchOpen}}searching{{/if}}">
+        {{#if searchOpen}}
+        <label class="ah-sfield">
+        <span class="ah-sscope"><i class="{{activeTab.icon}}"></i>{{localize activeTab.label}}</span>
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input aria-label="{{localize 'ARCHUD.ActionHud.SearchBox.Placeholder'}}" type="text" data-hud-search value="{{query}}" autocomplete="off" spellcheck="false">
+        <span class="ah-shits">{{cards.total}}</span>
+        {{#unless searchFixed}}<button type="button" class="ah-x" data-action="closeSearch" aria-label="{{localize 'ARCHUD.ActionHud.SearchBox.Close'}}"><i class="fa-solid fa-xmark"></i></button>{{/unless}}
+      </label>
+        {{else}}
+        <button type="button" class="pt-sbtn" data-action="openSearch" aria-label="{{localize 'ARCHUD.ActionHud.SearchBox.Open'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.SearchBox.Tip' tab=(localize activeTab.label)}}" data-tooltip-direction="UP"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <span class="ah-tfilt">{{#each timing}}<button type="button" class="{{#if active}}on{{/if}}" data-action="{{#if action}}{{action}}{{else}}setTiming{{/if}}" data-timing="{{id}}">{{#if cost}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=cost size=9}}{{else if icon}}<i class="{{icon}}"></i>{{/if}}{{localize label}}</button>{{/each}}</span>
+        {{/if}}
+      </span>
+      {{/if}}
+      <span class="ah-sp"></span>
+      <span class="pt-turnmid">{{#if hero.dying}}<span class="pt-dynote"><i class="fa-solid fa-heart-crack"></i>{{hero.dying.note}}</span>{{/if}}{{#unless turnTab}}<span class="ah-statchip {{turn.state}}" {{#if turn.tooltip}}data-tooltip="{{turn.tooltip}}" data-tooltip-direction="UP"{{/if}}><i class="fa-solid {{#if turn.yours}}fa-play{{else}}fa-hourglass-half{{/if}}"></i>{{localize turn.label}}</span>{{/unless}}</span>
+      <span class="ah-sp"></span>
+      {{#if requestedSave}}<button type="button" class="ah-btn warn" data-action="rollSave" data-save="{{requestedSave.key}}"><i class="fa-solid fa-shield-heart"></i>{{requestedSave.label}}</button>{{/if}}
+      {{#if turn.canEnd}}<button type="button" class="ah-btn primary" data-action="endTurn"><i class="fa-solid fa-flag-checkered"></i>{{localize "ARCHUD.ActionHud.Turn.End"}}</button>
+      {{else if turn.canUndo}}<button type="button" class="ah-btn" data-action="undoEndTurn"><i class="fa-solid fa-rotate-left"></i>{{localize "ARCHUD.ActionHud.Turn.UndoEnd"}}</button>
+      {{else if turn.companion.command}}<button type="button" class="ah-btn primary" data-action="commandCompanion"><i class="fa-solid fa-bullhorn"></i>{{localize "ARCHUD.ActionHud.Companion.CommandShort"}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=turn.companion.commandCost size=11}}</button>
+      {{else if turn.companion.back}}<button type="button" class="ah-btn primary" data-action="switchCreature" data-token-id="{{turn.companion.masterTokenId}}"><i class="fa-solid fa-arrow-left"></i>{{turn.companion.backLabel}}</button>{{/if}}
+    </div>
+    {{#if allCards}}
+    <div class="al-cscroll cr-scroll" data-cr-scroll>
+      {{#each allCards.sections}}
+      <h4 class="al-sec" data-al-sec="{{key}}">{{label}}<b>{{count}}</b></h4>
+      <div class="ah-cards al-grid">{{#each cards}}{{> "modules/archud-5e/templates/action-hud/partials/card.hbs" card=this}}{{/each}}</div>
+      {{/each}}
+    </div>
+    {{else}}
+    <div class="ah-cards {{#if cards.paged}}paged{{/if}}{{#if hero.dying}} out{{/if}}" data-hud-cards data-pages="{{cards.pages}}" style="--ah-card-columns: {{cards.columns}}">
+      {{#each cards.cards}}{{> "modules/archud-5e/templates/action-hud/partials/card.hbs" card=this}}{{/each}}
+      {{#if cards.empty}}<p class="ah-none">{{localize "ARCHUD.ActionHud.Cards.Empty"}}</p>{{/if}}
+    </div>
+    {{#if cards.paged}}<span class="ah-pager pt-vpager pt-sbar" role="navigation" aria-label="{{cards.pageTip}}" data-tooltip="{{cards.pageTip}}" data-tooltip-direction="LEFT">
+      <button type="button" data-action="page" data-delta="-1" aria-label="{{localize 'ARCHUD.ActionHud.Cards.Previous'}}" {{#if (eq cards.page 0)}}disabled{{/if}}><i class="fa-solid fa-chevron-up"></i></button>
+      <span class="pt-track">{{#each cards.pageList}}<button type="button" class="{{#if on}}on{{/if}}" data-action="page" data-page="{{index}}" aria-label="{{label}}" {{#if on}}aria-current="page"{{/if}}></button>{{/each}}<i class="pt-thumb" style="top: {{cards.thumb.top}}%; height: {{cards.thumb.height}}%"></i></span>
+      <button type="button" data-action="page" data-delta="1" aria-label="{{localize 'ARCHUD.ActionHud.Cards.Next'}}" {{#if cards.lastPage}}disabled{{/if}}><i class="fa-solid fa-chevron-down"></i></button>
+    </span>{{/if}}
+    {{/if}}
+  </div>
+  {{else}}
+  {{> "modules/archud-5e/templates/action-hud/partials/composer.hbs" composer=composer chip=chip}}
+  {{/if}}
+</section>

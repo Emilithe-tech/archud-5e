@@ -1,0 +1,81 @@
+<div class="pt-intel">
+  {{#if intel.ask}}
+  <div class="pt-ask">
+    <span class="ah-gxcap">{{localize "ARCHUD.ActionHud.DnD.AskAbout"}}</span>
+    <div class="pt-askg">{{#each intel.ask}}<button type="button" class="pt-askt {{#if on}}on{{/if}} {{#if known}}known{{/if}}" data-action="askPick" data-fact="{{id}}" {{#if known}}disabled{{/if}}><span>{{label}}</span>{{#if known}}<b>{{value}}<i class="fa-solid fa-check"></i></b>{{/if}}</button>{{/each}}</div>
+  </div>
+  {{else if intel.table}}
+  <div class="pt-ifacts">
+    <div class="pt-ifhd"><span></span><span>{{localize "ARCHUD.ActionHud.DnD.Real"}}</span><span>{{localize "ARCHUD.ActionHud.DnD.Party"}}</span></div>
+    <div class="pt-ifhd"><span></span><span>{{localize "ARCHUD.ActionHud.DnD.Real"}}</span><span>{{localize "ARCHUD.ActionHud.DnD.Party"}}</span></div>
+    {{#each intel.table.lines}}
+    {{#each cells}}
+    <div class="pt-if {{state}} {{#if ../wide}}wide{{/if}} {{#if open}}open{{/if}}" data-fact="{{id}}">
+      <span class="n">{{label}}</span>{{#if entries}}<span class="v tags">{{#each entries}}<button type="button" class="pt-itag {{cls}}" data-action="stepGlyph" data-key="{{key}}" data-max="1">{{label}}</button>{{/each}}</span>{{else}}<span class="v">{{real}}</span>{{/if}}
+      <span class="p">{{#if lie}}<i class="fa-solid fa-masks-theater"></i>{{/if}}{{party}}</span>
+      <button type="button" class="pt-ifsw" data-action="stepGlyph" data-key="{{key}}" data-max="1" role="switch" aria-checked="{{#if (eq state "off")}}false{{else}}true{{/if}}" aria-label="{{label}}"><span class="pt-sw"></span></button>
+      <button type="button" class="pt-ifm" data-action="intelLie" data-fact="{{id}}" aria-label="{{localize "ARCHUD.ActionHud.DnD.FalseValue"}}" data-tooltip="{{localize "ARCHUD.ActionHud.DnD.FalseValue"}}" data-tooltip-direction="UP"><i class="fa-solid fa-masks-theater"></i></button>
+    </div>
+    {{/each}}
+    {{#if editor}}
+    <div class="pt-iled {{editor.side}}" data-fact="{{editor.fact}}">
+      <div class="pt-ilh">{{editor.label}}<span class="pt-ilsp"></span>{{#if editor.differs}}<i class="fa-solid fa-masks-theater"></i>{{/if}}</div>
+      {{#if editor.iwr}}
+      {{#each editor.entries}}
+      <div class="pt-ilr">
+        <select class="pt-ilsel" data-lie-type="{{index}}" aria-label="{{../editor.label}}">{{#each options}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        {{#if hasValue}}<span class="pt-ilnum"><button type="button" data-action="intelLieStep" data-index="{{index}}" data-step="-1">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-lie-value="{{index}}" value="{{value}}" aria-label="{{../editor.label}}"><button type="button" data-action="intelLieStep" data-index="{{index}}" data-step="1">+</button></span>{{/if}}
+        <button type="button" class="pt-ilx" data-action="intelLieRemove" data-index="{{index}}" aria-label="{{localize "ARCHUD.ActionHud.DnD.RemoveEntry"}}"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      {{/each}}
+      {{#if editor.none}}<span class="pt-inone">{{localize "ARCHUD.ActionHud.DnD.None"}}</span>{{/if}}
+      <button type="button" class="pt-iladd" data-action="intelLieAdd"><i class="fa-solid fa-plus"></i>{{localize "ARCHUD.ActionHud.DnD.AddEntry"}}</button>
+      {{else}}
+      <div class="pt-ilr"><span class="pt-ilnum"><button type="button" data-action="intelLieStep" data-step="-{{editor.step}}">−</button><input class="pt-ilin" type="text" inputmode="numeric" data-lie-value="" value="{{editor.value}}" aria-label="{{editor.label}}"><button type="button" data-action="intelLieStep" data-step="{{editor.step}}">+</button></span></div>
+      {{/if}}
+      <div class="pt-ilreal"><em>{{localize "ARCHUD.ActionHud.DnD.Real"}}</em>{{editor.real}}</div>
+      <div class="pt-ilf">
+        {{#if editor.lie}}<button type="button" class="ah-btn" data-action="intelLieTrue">{{localize "ARCHUD.ActionHud.DnD.MakeTrue"}}</button>{{/if}}
+        {{#if editor.known}}<button type="button" class="ah-btn" data-action="intelLieForget">{{localize "ARCHUD.ActionHud.DnD.Forget"}}</button>{{/if}}
+        <button type="button" class="ah-btn primary" data-action="intelLieReveal">{{localize "ARCHUD.ActionHud.DnD.Reveal"}}</button>
+      </div>
+    </div>
+    {{/if}}
+    {{/each}}
+  </div>
+  {{#if intel.conditions.length}}
+  <div class="ah-gxr pt-irow" data-group="conditions">
+    <span class="ah-gxcap">{{localize "ARCHUD.ActionHud.DnD.ConditionsShort"}}</span>
+    <div class="ah-gls">{{#each intel.conditions}}<span class="pt-icond">{{label}}</span>{{/each}}</div>
+  </div>
+  {{/if}}
+  {{else}}
+  {{#if intel.reveal}}
+  <div class="ah-gxr pt-irow" data-group="reveal">
+    <span class="ah-gxcap">{{localize "ARCHUD.ActionHud.DnD.PartyKnows"}}<b class="pt-icount">{{intel.revealCount}}</b></span>
+    <div class="ah-gls">
+      {{#each intel.reveal}}<button type="button" class="pt-tog {{#if on}}on{{/if}} {{#if partial}}part{{/if}}" data-action="stepGlyph" data-key="{{key}}" data-max="1" aria-pressed="{{#if on}}true{{else}}false{{/if}}"><span class="pt-sw"></span>{{label}}</button>{{/each}}
+    </div>
+  </div>
+  {{/if}}
+  {{#if intel.health}}
+  <div class="ah-gxr pt-irow" data-group="health">
+    <span class="ah-gxcap">{{localize "ARCHUD.ActionHud.DnD.HitPointsShort"}}</span>
+    <div class="ah-gls">
+      <span class="pt-ihp {{#if intel.health.exact}}exact{{/if}}"><b>{{intel.health.value}}</b>{{#if intel.health.bar}}<span class="pt-ibar {{#if intel.health.segs}}segs{{/if}}" {{#if intel.health.segs}}style="--segs: {{intel.health.segs}}"{{/if}}><i style="width: {{intel.health.percent}}%"></i></span>{{/if}}</span>
+      {{#each intel.conditions}}<span class="pt-icond">{{label}}</span>{{/each}}
+    </div>
+  </div>
+  {{/if}}
+  {{#each intel.rows}}
+  <div class="ah-gxr pt-irow" data-group="{{key}}">
+    <span class="ah-gxcap">{{caption}}</span>
+    <div class="ah-gls">
+      {{#each tags}}{{#if fact}}<button type="button" class="pt-itag {{cls}}" data-action="stepGlyph" data-key="fact:{{fact}}" data-max="1">{{label}}</button>{{else}}<span class="pt-itag {{cls}}">{{label}}</span>{{/if}}{{/each}}
+      {{#if none}}<span class="pt-inone">{{localize "ARCHUD.ActionHud.DnD.None"}}</span>{{/if}}
+      {{#if unknown}}<span class="pt-itag unk">?</span>{{/if}}
+    </div>
+  </div>
+  {{/each}}
+  {{/if}}
+</div>

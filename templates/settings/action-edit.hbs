@@ -1,0 +1,22 @@
+{{!-- One change on the settings window's Actions page: a new one's name, then what it costs, how many attacks it counts as and who it's for, then what it includes, each with how many. --}}
+<div class="acf-axe">
+  {{#if ed.fresh}}<div class="acf-axtop"><span><em>{{localize "ARCHUD.Settings.Actions.Action"}}</em><input type="text" class="acf-axname" data-ax="name" value="{{ed.name}}" spellcheck="false" aria-label="{{localize 'ARCHUD.Settings.Actions.Action'}}"></span></div>{{/if}}
+  <div class="acf-axtop">
+    <span><em>{{localize "ARCHUD.ActionHud.Activity.Costs"}}</em><select class="asm-sel" data-ax="cost" aria-label="{{localize 'ARCHUD.ActionHud.Activity.Costs'}}">{{#each ed.costs}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></span>
+    <span><em>{{localize "ARCHUD.ActionHud.Activity.Attacks"}}</em><span class="asm-num"><button type="button" data-action="axStep" data-field="attacks" data-step="-1" aria-label="−">−</button><b>{{ed.attacks}}</b><button type="button" data-action="axStep" data-field="attacks" data-step="1" aria-label="+">+</button></span></span>
+    <span><em>{{localize "ARCHUD.ActionHud.Activity.For"}}</em><select class="asm-sel" data-ax="for" aria-label="{{localize 'ARCHUD.ActionHud.Activity.For'}}">{{#each ed.whom}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></span>
+  </div>
+  <div class="acf-axinc"><em>{{localize "ARCHUD.ActionHud.Activity.Includes"}}</em>
+    <div>
+      {{#if ed.asRead}}<span class="dim">{{localize "ARCHUD.Settings.Actions.AsWritten"}}</span>{{/if}}
+      {{#each ed.includes}}<div class="acf-axl"><select class="asm-sel" data-ax="kind" data-index="{{index}}" aria-label="{{localize 'ARCHUD.ActionHud.Activity.Includes'}}">{{#each kinds}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{#if counted}}<span class="asm-num"><button type="button" data-action="axStep" data-field="count" data-index="{{index}}" data-step="-1" aria-label="−">−</button><b>{{count}}</b><button type="button" data-action="axStep" data-field="count" data-index="{{index}}" data-step="1" aria-label="+">+</button></span>{{/if}}<button type="button" class="acf-axi" data-action="axRemove" data-index="{{index}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.RemoveEntry'}}"><i class="fa-solid fa-xmark"></i></button></div>{{/each}}
+      <button type="button" class="acf-axadd" data-action="axAdd"><i class="fa-solid fa-plus"></i>{{localize "ARCHUD.ActionHud.Activity.AddPart"}}</button>
+    </div>
+  </div>
+  <div class="acf-axf">
+    {{#unless ed.fresh}}<button type="button" class="acf-btn ghost" data-action="axDelete">{{localize "ARCHUD.ActionHud.Activity.ResetText"}}</button>{{/unless}}
+    <span class="sp"></span>
+    <button type="button" class="acf-btn ghost" data-action="axCancel">{{localize "ARCHUD.ActionHud.Activity.Cancel"}}</button>
+    <button type="button" class="acf-btn" data-action="axSave" {{#unless ed.canSave}}disabled{{/unless}}>{{localize "ARCHUD.ActionHud.Activity.Save"}}</button>
+  </div>
+</div>

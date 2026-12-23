@@ -1,0 +1,3 @@
+{{!-- What a pick does, under it: the result of its last roll, then its text. --}}
+{{#if out}}<div class="cr-out">{{#with out}}{{> "modules/archud-5e/templates/action-hud/partials/outcome.hbs"}}{{/with}}</div>{{/if}}
+<div class="cr-rules">{{#if noRules}}<p class="none">{{localize "ARCHUD.ActionHud.Creature.NoText"}}</p>{{/if}}{{#each rules}}{{#if rule}}<hr>{{else if head}}<h4>{{head}}</h4>{{else}}<p {{#if bullet}}class="li"{{/if}}>{{#if label}}<b>{{label}}</b> {{/if}}{{#each parts}}{{text}}{{/each}}</p>{{/if}}{{/each}}</div>

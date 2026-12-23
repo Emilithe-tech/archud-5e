@@ -1,0 +1,66 @@
+<section class="ah-col ah-tgt {{#if chat}}chatting {{#if chat.layout.up}}up{{/if}}{{/if}} {{#if motion.chat}}m-chat{{/if}}" {{#if chat}}style="height: {{chat.layout.height}}px"{{/if}}>
+  {{#if chat}}
+  {{> "modules/archud-5e/templates/action-hud/partials/chat.hbs" chat=chat}}
+  {{else}}
+  {{#if ticker}}
+  <button type="button" class="ah-tk" data-action="setRtab" data-rtab="chat"><i class="{{ticker.icon}}"></i><b>{{ticker.head}}</b><span>{{ticker.text}}</span></button>
+  {{/if}}
+  {{#if initiative}}
+  {{!-- Initiative: roll here before the encounter begins (and when joining late); then the roll and who's still rolling. --}}
+  <div class="ah-side ah-init">
+    {{#if initiative.rolled}}
+    <span class="ah-lbl">{{localize "ARCHUD.ActionHud.Initiative.Title"}}</span>
+    <p class="ah-init-phase">{{initiative.phase}}</p>
+    <p class="ah-note">{{initiative.status}}</p>
+    {{else}}
+    <div class="ah-init-head"><span class="ah-lbl">{{localize "ARCHUD.ActionHud.Initiative.Title"}}</span><span class="ah-init-formula">{{initiative.formula}}</span></div>
+    {{#if initiative.canRoll}}<button type="button" class="ah-btn primary ah-init-roll" data-action="rollInitiative"><i class="fa-solid fa-dice"></i>{{localize "ARCHUD.ActionHud.Initiative.Roll"}}</button>{{/if}}
+    {{/if}}
+    {{#if initiative.npcs}}<button type="button" class="ah-btn ah-init-npcs" data-action="rollNpcInitiative"><i class="fa-solid fa-users"></i>{{initiative.npcLabel}}</button>{{/if}}
+  </div>
+  <div class="ah-art ah-init-art{{#if initiative.rolled}} rolled{{/if}}{{#if initiative.reveal}} revealed{{/if}}{{#if initiative.kindsOpen}} picking{{/if}}">
+    {{#if initiative.rolled}}
+    <span class="ah-init-kind fixed"><span>{{initiative.rollKind.label}}</span></span>
+    <b class="ah-init-value">{{initiative.value}}</b>
+    {{else}}
+    {{!-- The whole card rolls (the die), under the kind's drop-down. --}}
+    <button type="button" class="ah-init-die" data-action="rollInitiative" {{#unless initiative.canRoll}}disabled{{/unless}} aria-label="{{localize 'ARCHUD.ActionHud.Initiative.Roll'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Initiative.DieTip'}}" data-tooltip-direction="UP"><span class="ah-init-shadow" aria-hidden="true"></span><i class="fa-solid fa-dice-d20"></i></button>
+    <button type="button" class="ah-init-kind" data-action="initiativeKinds" aria-haspopup="listbox" aria-expanded="{{#if initiative.kindsOpen}}true{{else}}false{{/if}}" aria-label="{{localize 'ARCHUD.ActionHud.Initiative.KindLabel'}}"><span>{{initiative.rollKind.label}}</span><i class="fa-solid fa-chevron-down"></i></button>
+    {{#if initiative.kindsOpen}}
+    <div class="ah-init-kinds" role="listbox" aria-label="{{localize 'ARCHUD.ActionHud.Initiative.KindLabel'}}">
+      {{#each initiative.kinds}}<button type="button" class="{{#if on}}on{{/if}}" role="option" aria-selected="{{#if on}}true{{else}}false{{/if}}" data-action="pickInitiativeKind" data-kind="{{id}}"><strong>{{#if on}}<i class="fa-solid fa-check"></i>{{/if}}{{label}}</strong><span>{{hint}}</span></button>{{/each}}
+      <p class="ah-note">{{localize "ARCHUD.ActionHud.Initiative.KindsMore"}}</p>
+    </div>
+    {{/if}}
+    {{/if}}
+    <div class="ah-plate"><strong>{{#if initiative.rolled}}{{localize "ARCHUD.ActionHud.Initiative.Rolled"}}{{else}}{{localize "ARCHUD.ActionHud.Initiative.Unrolled"}}{{/if}}</strong>{{#if initiative.rolled}}<span>{{initiative.phase}}</span>{{/if}}</div>
+  </div>
+  {{else if targetList}}
+  {{!-- Several targets: a list, with what the last attack did to each; a row opens that creature. --}}
+  <div class="pt-tlist">
+    <div class="pt-thead">{{localize "ARCHUD.ActionHud.DnD.Targets"}}<span>{{targetList.count}}</span><button type="button" data-action="clearTargets">{{localize "ARCHUD.ActionHud.DnD.Clear"}}</button></div>
+    <div class="pt-trows">{{#each targetList.rows}}<button type="button" class="pt-trow {{#if aim}}aim{{/if}}" data-action="focusTarget" data-token-id="{{id}}" data-tooltip="{{name}}" data-tooltip-direction="LEFT"><img class="pt-port" src="{{img}}" alt=""><span class="pt-tname"><b>{{name}}</b><small>{{band}}</small></span><span class="pt-tres">{{#if hasDeg}}<span class="{{degCls}}">{{degLabel}}</span>{{/if}}{{amount}}</span><i class="fa-solid fa-chevron-right pt-tgo"></i></button>{{/each}}</div>
+  </div>
+  {{else if targetView.selected}}
+  <div class="ah-side">
+    {{#if targetBack}}<button type="button" class="pt-back" data-action="unfocusTarget"><i class="fa-solid fa-chevron-left"></i>{{targetBack}}</button>{{/if}}
+    {{> "modules/archud-5e/templates/action-hud/partials/gauges.hbs" layers=targetView.rows pools=null resolve=null clickable=true subject="target"}}
+    <div class="ah-tstats px2-cur" data-action="openTarget" data-tooltip="{{targetView.intelTip}}" data-tooltip-direction="UP">{{#each targetView.stats}}<span class="{{#unless known}}unk{{/unless}}"><em>{{label}}</em><b>{{value}}</b></span>{{/each}}</div>
+    <div class="ah-tiwr px2-cur">{{#each targetView.iwr}}<span class="{{#unless known}}unk{{/unless}} t-{{key}}"><em>{{label}}</em><b>{{text}}</b></span>{{/each}}</div>
+    <div class="ah-pdef px2-add" data-action="openTarget" data-tooltip="{{targetView.intelTip}}" data-tooltip-direction="UP"><div class="ah-pac"><b>{{targetView.defense.ac}}</b><span>{{localize "ARCHUD.ActionHud.DnD.Saves.ac"}}</span></div><ul class="ah-psaves six">{{#each targetView.defense.saves}}<li><span class="lbl">{{label}}</span><span class="val {{#if unk}}unk{{/if}}">{{value}}</span></li>{{/each}}</ul></div>
+    <div class="ah-ptags px2-add">{{#each targetView.tags}}<div><span class="h">{{label}}</span>{{#if known}}{{#if none}}<span class="none">{{localize "ARCHUD.ActionHud.DnD.None"}}</span>{{else}}{{#each entries}}<span class="tag">{{this}}</span>{{/each}}{{/if}}{{else}}<span class="none unk">{{localize "ARCHUD.ActionHud.DnD.Unknown"}}</span>{{/if}}</div>{{/each}}</div>
+    {{#if targetView.multiple}}<p class="ah-note">{{localize "ARCHUD.ActionHud.TargetPanel.More" count=targetView.count}}</p>{{/if}}
+  </div>
+  <div class="ah-art">
+    {{#if targetView.img}}<img src="{{targetView.img}}" alt="">{{/if}}
+    {{#if targetView.live}}<span class="ah-tlink"><i class="fa-solid fa-link"></i>{{localize "ARCHUD.ActionHud.TargetPanel.Live"}}</span>{{/if}}
+    <div class="ah-cics">{{#each targetView.conditions}}<button type="button" class="ah-ci {{#if conc}}conc{{/if}}" data-action="openConditions" data-subject="target" data-condition-id="{{id}}" aria-label="{{name}}"><img src="{{img}}" alt="">{{#if stacks}}<b>{{stacks}}</b>{{/if}}</button>{{/each}}</div>
+    <div class="ah-plate"><strong {{#if targetView.nameLong}}class="long"{{/if}}>{{targetView.name}}</strong><span>{{targetView.subtitle}}</span></div>
+  </div>
+  {{else}}
+  {{!-- No "Target a token…" line; the crosshairs and "No target" say it. --}}
+  <div class="ah-side"></div>
+  <div class="ah-art empty"><i class="fa-solid fa-crosshairs"></i><div class="ah-plate"><strong>{{localize "ARCHUD.ActionHud.TargetPanel.None"}}</strong></div></div>
+  {{/if}}
+  {{/if}}
+</section>

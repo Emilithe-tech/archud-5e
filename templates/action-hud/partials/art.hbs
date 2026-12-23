@@ -1,0 +1,21 @@
+<div class="ah-artu">
+  {{#if art.rows}}
+  <div class="ah-artc deli">
+    <div class="ah-dlh">{{art.rows.title}}</div>
+    {{#each art.rows.rows}}<div class="ah-dl {{cls}}"><span>{{label}}</span><b>{{value}}</b></div>{{/each}}
+  </div>
+  {{else}}
+  <div class="ah-artc {{#if art.img}}hasimg{{/if}}" style="--ac: {{art.color}}">
+    {{#if art.img}}<img class="ah-aimg" src="{{art.img}}" alt="">{{else if art.glyph}}<img class="ah-aglyph" src="{{art.glyph}}" alt="">{{else}}<i class="ah-flame {{art.icon}}"></i>{{/if}}
+    <span class="ah-scrim"></span>
+    {{#if art.loaded}}<span class="ah-aload {{#if art.loaded.empty}}empty{{/if}}">{{#if art.loaded.img}}<img src="{{art.loaded.img}}" alt="">{{else}}<i class="fa-solid fa-circle-dot"></i>{{/if}}{{art.loaded.text}}</span>{{/if}}
+    {{#if art.artline}}
+    <div class="pt-artline">{{#each art.artline.traits}}<span class="pt-trait">{{this}}</span>{{/each}}</div>
+    {{#if art.small}}<div class="ah-big"><small>{{art.small}}</small></div>{{/if}}
+    {{else}}
+    <div class="ah-big">{{art.big}}{{#if art.small}}<small>{{art.small}}</small>{{/if}}</div>
+    {{/if}}
+  </div>
+  {{/if}}
+  {{!-- No Quick / Attack / Detailed bar under the art. --}}
+</div>

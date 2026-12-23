@@ -1,0 +1,22 @@
+<div class="ah-gxrows">
+  {{#each groups}}
+  <div class="ah-gxr" data-group="{{id}}">
+    <span class="ah-gxcap">{{caption}}</span>
+    <div class="ah-gls">
+      {{#each items}}
+      <button type="button" class="ah-gl {{#if active}}on{{/if}} {{#if locked}}lk{{/if}} {{#if sub}}two{{/if}} {{cls}}" data-action="{{#if (eq kind 'pick')}}pickGlyph{{else}}stepGlyph{{/if}}" data-key="{{key}}" data-value="{{value}}" data-max="{{max}}" {{#if locked}}data-locked="1"{{/if}} {{#if toggle}}data-toggle="1"{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}" data-tooltip-direction="UP"{{/if}}>
+        <span class="ah-spip">{{#if top}}{{#if top.pips}}{{#each top.pips}}<i class="{{#if on}}on{{else}}av{{/if}}"></i>{{/each}}{{#if top.more}}<b>{{top.more}}</b>{{/if}}{{else}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=top size=10}}{{/if}}{{/if}}</span>
+        <span class="ah-gi">
+          {{#if img}}<img class="ah-gface" src="{{img}}" alt="">
+          {{else if glyph}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=glyph size=14}}
+          {{else}}<i class="{{icon}}"></i>{{/if}}
+          {{#if locked}}<i class="fa-solid fa-lock ah-lkb"></i>{{/if}}
+        </span>
+        <em>{{label}}</em>{{#if sub}}<small>{{sub}}</small>{{/if}}
+      </button>
+      {{/each}}
+      {{#if tail}}<b class="pt-dform t-{{tail.type}}">{{#if tail.img}}<img class="pt-dficon" src="{{tail.img}}" alt="">{{/if}}{{tail.formula}}{{#if tail.word}}<small>{{tail.word}}</small>{{/if}}{{#each tail.extras}}<span class="pt-dfire">{{#if img}}<img class="pt-dficon" src="{{img}}" alt="">{{/if}}{{text}}{{#if word}}<small>{{word}}</small>{{/if}}</span>{{/each}}</b>{{/if}}
+    </div>
+  </div>
+  {{/each}}
+</div>

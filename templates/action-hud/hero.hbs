@@ -1,0 +1,65 @@
+<section class="ah-col ah-hero {{#if motion.roster}}m-roster{{/if}}">
+  {{!-- The tab over the stats shows the initiative, the place in the turn order and the attacks left. The party opens in the middle (Party in the turn bar). --}}
+  {{#if turnTab}}
+  {{!-- Your turn (or how many turns until it) over the initiative, and the attacks its action still holds. --}}
+  <div class="ah-phandle pt-ttab {{#if turnTab.yours}}yours{{else}}waiting{{/if}}" data-tooltip="{{turnTab.tip}}" data-tooltip-direction="UP">
+    <span class="grow"><span class="turn">{{#if turnTab.yours}}<i class="fa-solid fa-play"></i>{{#if turnTab.whose}}{{turnTab.whose}}{{else}}{{localize "ARCHUD.ActionHud.TurnTab.YourTurn"}}{{/if}}{{else if (eq turnTab.until 1)}}<i class="fa-solid fa-hourglass-half"></i>{{localize "ARCHUD.ActionHud.TurnTab.UpNext"}}{{else if turnTab.until}}<i class="fa-solid fa-hourglass-half"></i>{{localize "ARCHUD.ActionHud.TurnTab.UpIn" count=turnTab.until}}{{else}}<i class="fa-solid fa-hourglass-half"></i>{{localize "ARCHUD.ActionHud.TurnTab.Waiting"}}{{/if}}</span><span class="v"><span class="k">{{localize "ARCHUD.ActionHud.TurnTab.Initiative"}}</span><b>{{turnTab.initiative}}</b></span></span>
+    <span><span class="k">{{localize "ARCHUD.ActionHud.TurnTab.Attacks"}}</span><span class="v"><b class="atk {{#unless turnTab.map}}off{{/unless}}">{{#if turnTab.map}}{{turnTab.map}}{{else}}—{{/if}}</b></span></span>
+  </div>
+  {{/if}}
+  {{#if incoming}}
+  {{!-- Hits waiting on this creature: a flag above the turn tab; open, a card over the tab. Both come out from under the portrait. --}}
+  <div class="ah-inc">
+    {{#if incoming.card}}
+    {{#with incoming.card}}
+    <div class="ah-inc-card{{#if ../motion.incoming}} enter{{/if}}">
+      <button type="button" class="ah-inc-head" data-action="closeIncoming" aria-label="{{localize 'ARCHUD.ActionHud.Incoming.Close'}}">{{#if img}}<img src="{{img}}" alt="">{{/if}}<span class="from">{{from}}</span>{{#if of}}<span class="of">{{of}}</span>{{/if}}</button>
+      <div class="ah-inc-res">{{#if degLabel}}<b class="deg {{degree}}">{{degLabel}}</b>{{/if}}{{#if attack}}<span class="tot"><i class="fa-solid fa-dice-d20"></i>{{attack}}</span>{{/if}}<b class="dm">{{total}}</b></div>
+      <div class="pt-odmg"><div class="pt-ddapp">{{#each buttons}}<button type="button" class="pt-dapp {{kind}} {{#if suggested}}sug{{/if}} {{#if on}}on{{/if}}" data-action="{{action}}" data-kind="{{kind}}" data-multiplier="{{multiplier}}" data-tooltip="{{tooltip}}" data-tooltip-direction="UP">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}"></i>{{/if}}<span>{{label}}</span></button>{{/each}}</div></div>
+    </div>
+    {{/with}}
+    {{else}}
+    <button type="button" class="ah-inc-flag{{#if incoming.enter}} enter{{/if}}" data-action="openIncoming" data-id="{{incoming.id}}" aria-label="{{incoming.flagLabel}}" data-tooltip="{{incoming.flagLabel}}" data-tooltip-direction="UP"><i class="fa-solid fa-heart-crack"></i><b>{{incoming.total}}</b>{{#if incoming.more}}<sup>{{incoming.count}}</sup>{{/if}}</button>
+    {{/if}}
+  </div>
+  {{/if}}
+  <div class="ah-art{{#if hero.down}} down{{/if}}">
+    <img src="{{hero.art}}" alt="">
+    {{!-- Heroic Inspiration on the portrait's top-left, lit while the character has it; the conditions keep the top-right. --}}
+    {{#if hero.heroPips}}<div class="pt-heropts"><button type="button" class="pt-insp {{#if hero.inspired}}on{{/if}}" data-action="toggleInspiration" aria-pressed="{{#if hero.inspired}}true{{else}}false{{/if}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.Inspiration'}}" data-tooltip="{{#if hero.inspired}}{{localize 'ARCHUD.ActionHud.DnD.Inspired'}}{{else}}{{localize 'ARCHUD.ActionHud.DnD.NotInspired'}}{{/if}}" data-tooltip-direction="RIGHT"><i class="fa-solid fa-dice-d20"></i></button></div>{{/if}}
+    <div class="ah-cics">{{#each hero.conditions}}<button type="button" class="ah-ci {{#if conc}}conc{{/if}}" data-action="openConditions" data-subject="self" data-condition-id="{{id}}" aria-label="{{name}}"><img src="{{img}}" alt="">{{#if stacks}}<b>{{stacks}}</b>{{/if}}</button>{{/each}}</div>
+    <div class="ah-plate"><strong {{#if hero.nameLong}}class="long"{{/if}}>{{hero.name}}</strong>{{#if hero.subtitle}}<span>{{hero.subtitle}}</span>{{/if}}</div>
+  </div>
+  <div class="ah-side">
+    {{!-- HP, then a caster's slots by level; AC as a plain number beside them. --}}
+    <div class="pt-vit">
+      <div class="pt-vrows">
+        {{> "modules/archud-5e/templates/action-hud/partials/gauges.hbs" layers=hero.gauges.layers pools=hero.gauges.pools resolve=hero.gauges.resolve clickable=true subject="self" icons=true}}
+        {{#if hero.slots}}<div class="pt-slots">{{#each hero.slots}}<span class="{{#if empty}}none{{/if}} {{#if pact}}pact{{/if}}" data-tooltip="{{tip}}" data-tooltip-direction="UP"><b>{{level}}</b><span class="p">{{#if more}}{{more}}{{else}}{{#each pips}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}{{/if}}</span></span>{{/each}}</div>{{/if}}
+      </div>
+      <div class="pt-ac" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.ArmorClass'}}" data-tooltip-direction="UP"><b>{{hero.defenses.ac}}</b><span>{{localize "ARCHUD.ActionHud.DnD.Saves.ac"}}</span></div>
+    </div>
+    {{#if hero.figures.length}}<div class="pt-figs">{{#each hero.figures}}{{#if action}}<button type="button" data-action="{{action}}" data-tooltip="{{tip}}" data-tooltip-direction="UP"><em>{{label}}</em><b>{{value}}</b></button>{{else}}<span data-tooltip="{{tip}}" data-tooltip-direction="UP"><em>{{label}}</em><b>{{value}}</b></span>{{/if}}{{/each}}</div>{{/if}}
+    {{#if hero.dying}}
+    {{!-- At 0 Hit Points: the failed and the successful death saves, then the save to roll; after it, its result. --}}
+    {{#with hero.dying}}
+    <div class="pt-dying">
+      <div class="pt-dyrow" data-tooltip="{{dyingTip}}" data-tooltip-direction="UP"><span class="lbl">{{localize "ARCHUD.ActionHud.Dying.Failures"}}</span><span class="pt-dpips dy">{{#each pips}}<i class="{{#if on}}on{{/if}} {{#if was}}was{{/if}} {{#if death}}death{{/if}}">{{#if death}}<i class="fa-solid fa-skull"></i>{{/if}}</i>{{/each}}</span></div>
+      <div class="pt-dyrow" data-tooltip="{{woundedTip}}" data-tooltip-direction="UP"><span class="lbl">{{localize "ARCHUD.ActionHud.Dying.Successes"}}</span><span class="pt-dpips wd">{{#each wounded}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span></div>
+      <div class="pt-dyact">
+        {{#if result}}<span class="pt-dyres {{result.tone}}"><span><b>{{result.degree}}</b> {{result.total}} · {{localize "ARCHUD.ActionHud.DnD.DC" dc=result.dc}}</span>{{#if result.change}}<em>{{result.change}}</em>{{/if}}</span>
+        {{else if recover}}<button type="button" class="pt-dygo" data-action="rollRecovery" {{#if recover.disabled}}disabled{{/if}} data-tooltip="{{recover.tip}}" data-tooltip-direction="UP"><i class="fa-solid fa-dice-d20"></i>{{localize "ARCHUD.ActionHud.Dying.DeathSave"}} <small>{{localize "ARCHUD.ActionHud.DnD.DC" dc=recover.dc}}</small></button>
+        {{else if dead}}<span class="pt-dyres bad"><span><b>{{localize "ARCHUD.ActionHud.Dying.Dead"}}</b></span></span>{{else if stable}}<span class="pt-dyres good"><span><b>{{localize "ARCHUD.ActionHud.Dying.Stable"}}</b></span></span>{{/if}}
+      </div>
+    </div>
+    {{/with}}
+    {{else}}
+    {{#with hero.defenses}}
+    {{!-- The saving throws in two rows of three (four with Honor or Sanity): the ability, then the die and the number. --}}
+    <div class="pt-rolls {{#if more}}more{{/if}}">
+      {{#each saves}}<div class="pt-rc {{#if proficient}}prof{{/if}}"><span class="lbl">{{label}}</span><span class="pt-cv"><button type="button" class="pt-roll" data-action="rollSave" data-save="{{key}}" aria-label="{{localize 'ARCHUD.ActionHud.DnD.RollSave' save=name}}" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.RollSave' save=name}}" data-tooltip-direction="UP"><i class="fa-solid fa-dice-d20"></i></button><b>{{value}}</b></span></div>{{/each}}
+    </div>
+    {{/with}}
+    {{/if}}
+  </div>
+</section>

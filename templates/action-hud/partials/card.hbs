@@ -1,0 +1,14 @@
+<button type="button" class="ah-card k-{{card.kind}} {{#if card.check}}r{{card.rank}}{{/if}} {{#if card.art}}art{{/if}} {{#if card.disabled}}disabled{{/if}} {{#if card.used}}used{{/if}} {{#if card.partOf}}paid{{/if}} {{#if card.genericIcon}}px-genicon{{/if}} {{#if card.svgIcon}}px-svg{{/if}}" data-action="useCard" data-card-id="{{card.id}}" {{#if card.saved}}data-saved="1"{{/if}} {{#if card.reason}}data-tooltip="{{card.reason}}" data-tooltip-direction="UP"{{/if}} {{#if card.artUrl}}style="--art: url('{{card.artUrl}}')"{{else if card.dc}}style="--dc: {{card.dc}}"{{/if}} {{#if card.check}}data-check="{{card.check}}"{{/if}}>
+  <span class="ah-band"><span>{{localize card.kindLabel}}</span><b>{{card.hotkey}}</b></span>
+  {{#if card.art}}
+  <span class="ah-cfig"><img class="ah-cart" src="{{card.img}}" alt=""><span class="ah-cbonus"><b>{{card.bonus}}</b><em>{{card.mapStep}}</em></span></span>
+  <span class="ah-cfoot"><strong>{{card.name}}</strong>{{#if card.used}}<i class="ah-cused fa-solid fa-check"></i>{{else}}{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=card.cost size=11}}{{/if}}</span>
+  {{else}}
+  <span class="ah-bd">
+    {{#if card.img}}<img src="{{card.img}}" alt="">{{else}}<i class="{{card.icon}}"></i>{{/if}}
+    <strong>{{card.name}}</strong>
+    <span class="ah-cr">{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=card.cost size=11}}{{#if card.slots}}<span class="ah-dt"><span class="ah-slotpips px-add">{{#each card.slots}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span></span>{{else if card.detail}}<span class="ah-dt">{{#if card.detail.icon}}<i class="{{card.detail.icon}}"></i>{{/if}}{{card.detail.text}}</span>{{/if}}{{#if card.concentration}}<span class="ah-cc" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.Concentration'}}" data-tooltip-direction="UP">C</span>{{/if}}</span>
+  </span>
+  {{/if}}
+  {{#if card.pinned}}<i class="ah-pin fa-solid fa-thumbtack"></i>{{/if}}
+</button>

@@ -49,6 +49,7 @@ These apply to the whole world.
 | **Moving a token spends movement** | Moving uses up Speed in feet, and standing up takes half | On |
 | **Past your movement** | Take Dash for it, or only show it | Take Dash |
 | **Apply damage automatically** | Hits apply as they're rolled, without waiting on the portrait | Off |
+| **Ask players for saves** | A player whose creature has to save gets a button to roll it, then sees the result | Off |
 | **Death saves from damage** | Damage at 0 HP is a failed death save, two on a critical hit | On |
 | **Whisper Study reveals** | Tells the player what their check revealed | On |
 | **Whisper mechanic reveals** | Tells the GM what Mechanic auto reveal showed | Off |

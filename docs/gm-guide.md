@@ -20,7 +20,7 @@ A hit waits on the creature it hit until someone applies it. The **Damage Queue*
 
 ![Two hits waiting in the Damage Queue](images/gm-damage-queue.webp)
 
-For a save, click **Save** beside a creature to roll it.
+For a save, click **Save** beside a creature to roll it. To have players roll their own, turn on **Ask players for saves** in **Automation**: each player whose creature has to save gets a button for it, and the result shows on your card. Players see the DC if D&D's **Challenge Visibility** lets them.
 
 To skip the wait, turn on **Apply damage automatically** in **Automation**. Shield and other reactions are then up to the table.
 

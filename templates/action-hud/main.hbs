@@ -57,7 +57,7 @@
     {{else}}
     <div class="ah-cards {{#if cards.paged}}paged{{/if}}{{#if hero.dying}} out{{/if}}" data-hud-cards data-pages="{{cards.pages}}" style="--ah-card-columns: {{cards.columns}}">
       {{#each cards.cards}}{{> "modules/archud-5e/templates/action-hud/partials/card.hbs" card=this}}{{/each}}
-      {{#if cards.empty}}<p class="ah-none">{{localize "ARCHUD.ActionHud.Cards.Empty"}}</p>{{/if}}
+      {{#if cards.empty}}<p class="ah-none">{{#if cards.emptyText}}{{cards.emptyText}}{{else}}{{localize "ARCHUD.ActionHud.Cards.Empty"}}{{/if}}</p>{{/if}}
     </div>
     {{#if cards.paged}}<span class="ah-pager pt-vpager pt-sbar" role="navigation" aria-label="{{cards.pageTip}}" data-tooltip="{{cards.pageTip}}" data-tooltip-direction="LEFT">
       <button type="button" data-action="page" data-delta="-1" aria-label="{{localize 'ARCHUD.ActionHud.Cards.Previous'}}" {{#if (eq cards.page 0)}}disabled{{/if}}><i class="fa-solid fa-chevron-up"></i></button>

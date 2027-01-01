@@ -9,7 +9,7 @@ import { resolveSteps } from "./macro.mjs";
 import { chosenCastOption, evaluateActionAvailability, resolvedCost, spellWarning } from "./availability.mjs";
 import { hudKindOf } from "./catalog.mjs";
 import { severalAttacks } from "./features.mjs";
-import { readable } from "./rules-text.mjs";
+import { pageText, readable, withEmbeds } from "./rules-text.mjs";
 import { attackWays, creditsOpen, openAttacks, turnProfile } from "./economy.mjs";
 import { amountsOf, chosenAmount } from "./stock.mjs";
 import { activityAt, attackMode, attackModes, chosenEffects, defaultStatistic, findActivity, findStrike, mainModes, statisticOptions, studyDC, unarmedDC } from "./execution.mjs";
@@ -17,7 +17,7 @@ import { HOLD_TRIGGERS, canReady } from "./held.mjs";
 import { APPLY_KINDS, canApplyTo } from "./damage-relay.mjs";
 import {
   abilityLabel, abilityModifier, abilityShort, activeConditions, allConditions, armorClass, concentrates, concentration, conditionReference, config, configLabel, creatureTypeLabel,
-  crText, damageIcon, damageLabel, defenses, gridUnits, hitPoints, kindOf, list, resolved, sameSide, saveModifier, spellcasting, visibleName
+  crText, damageIcon, damageLabel, defenses, effectItem, gridUnits, hitPoints, kindOf, list, resolved, sameSide, saveModifier, spellcasting, visibleName
 } from "./dnd5e.mjs";
 import { creatureKey, factText, factValue, falseHitPoints, iwrSlug, knownFacts, knownLies, partyKey, sameFact } from "./target-intel.mjs";
 import { actorArt, actorToken, costOf, strikeBonus, tokenDistance } from "./projection.mjs";
@@ -43,7 +43,7 @@ const localized = html => String(html ?? "").replace(/@Localize\[([^\]]+)\]/g, (
  * nothing from the item is rendered as HTML.
  */
 export function rulesBlocks(html, item = null) {
-  const source = localized(html).replace(/<section[^>]*class="[^"]*secret[^"]*"[^>]*>[\s\S]*?<\/section>/gi, "").trim();
+  const source = withEmbeds(localized(html)).replace(/<section[^>]*class="[^"]*secret[^"]*"[^>]*>[\s\S]*?<\/section>/gi, "").trim();
   if (!source) return [];
   const blocks = [];
   const clean = text => readable(String(text ?? ""), item).replace(/\s+/g, " ").replace(/\s+([.,;:])/g, "$1").replace(/([.:])\.+(?=\s|$)/g, "$1");
@@ -65,25 +65,49 @@ export function rulesBlocks(html, item = null) {
     return blocks;
   }
   const paragraph = (element, bullet = false) => {
+    const breaks = [...element.childNodes].filter(child => child.nodeName === "BR");
+    if (breaks.length) {
+      const lines = [doc.createElement("p")];
+      for (const child of [...element.childNodes]) {
+        if (child.nodeName === "BR") lines.push(doc.createElement("p"));
+        else lines.at(-1).append(child);
+      }
+      return lines.filter(line => line.textContent.trim()).forEach((line, index) => paragraph(line, bullet && !index));
+    }
+    for (const line of element.querySelectorAll("br")) line.replaceWith(" ");
     const wrap = element.children.length === 1 && /^(em|i)$/i.test(element.children[0].tagName) && element.children[0].textContent.trim() === element.textContent.trim() ? element.children[0] : element;
     const first = [...wrap.childNodes].find(child => child.nodeType === 1 || child.textContent.trim());
     const bold = first?.nodeType === 1 ? (/^(strong|b)$/i.test(first.tagName) ? first : first.children?.length === 1 && /^(strong|b)$/i.test(first.children[0].tagName) && first.textContent.trim() === first.children[0].textContent.trim() ? first : null) : null;
     add(bold?.textContent ?? "", [...wrap.childNodes].filter(child => child !== bold).map(child => child.textContent).join(""), bullet);
   };
-  const walk = node => {
-    for (const child of node.children) {
-      const tag = child.tagName.toLowerCase();
-      if (tag === "hr") { if (blocks.length) blocks.push({ rule: true }); }
-      else if (tag === "li") paragraph(child, true);
-      else if (tag === "table") {
-        for (const row of child.querySelectorAll("tr")) {
-          const cells = [...row.children].map(cell => cell.textContent.trim()).filter(Boolean);
-          if (cells.length) add(cells[0], cells.slice(1).join(" · "));
-        }
-      } else if (/^h\d$/.test(tag)) blocks.push({ head: clean(child.textContent).trim() });
-      else if (/^(ul|ol|div|section|blockquote|article|dl)$/.test(tag) && child.children.length) walk(child);
-      else if (child.textContent.trim()) paragraph(child);
+  // two columns read as a name and its text; with more, each cell says which column it's from
+  const table = element => {
+    for (const part of element.querySelectorAll("br, p, li, div")) part.after(" ");
+    const rows = [...element.querySelectorAll("tr")].map(row => [...row.children].map(cell => cell.textContent.replace(/\s+/g, " ").trim()));
+    const wide = rows.some(cells => cells.length > 2) && rows.length > 1;
+    const heads = wide ? rows.shift() : [];
+    for (const [name, ...cells] of rows) {
+      const said = cells.map((text, index) => (text && text !== "—" ? [heads[index + 1], text].filter(Boolean).join(" ") : "")).filter(Boolean);
+      if (name || said.length) add(name, said.join(", "));
     }
+  };
+  const BLOCKS = "p, ul, ol, li, table, h1, h2, h3, h4, h5, h6, hr, div, section, article, aside, details, summary, blockquote, figure, dl, dt, dd";
+  // text that stands between blocks, with no paragraph of its own, is one too
+  const walk = (node, bullet = false) => {
+    let loose = null;
+    const flush = () => { if (loose?.textContent.trim()) { paragraph(loose, bullet); bullet = false; } loose = null; };
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType !== 1 && child.nodeType !== 3) continue;
+      const tag = child.nodeName.toLowerCase();
+      if (child.nodeType === 3 || (!child.matches(BLOCKS) && !child.querySelector(BLOCKS))) { (loose ??= doc.createElement("p")).append(child); continue; }
+      flush();
+      if (tag === "hr") { if (blocks.length) blocks.push({ rule: true }); }
+      else if (tag === "table") table(child);
+      else if (/^(h\d|summary)$/.test(tag)) { if (child.textContent.trim()) blocks.push({ head: clean(child.textContent).trim() }); }
+      else if (child.querySelector(BLOCKS)) walk(child, tag === "li");
+      else if (child.textContent.trim()) { paragraph(child, tag === "li" || bullet); bullet = false; }
+    }
+    flush();
   };
   walk(doc.body);
   if (!blocks.length) add("", doc.body.textContent);
@@ -97,22 +121,6 @@ export const itemText = item => {
   if (system.identified === false && !globalThis.game?.user?.isGM) return String(system.unidentified?.description ?? "");
   return String(system.description?.value ?? "");
 };
-
-/* ---------- the text of a rules page (Dash, Grappled…), from the system's own journal ---------- */
-
-const pages = new Map();
-/** A rules page's text when it has been read; asks for it the first time and refreshes the HUD once it is there. */
-export function pageText(uuid) {
-  if (!uuid) return "";
-  if (pages.has(uuid)) return pages.get(uuid) ?? "";
-  pages.set(uuid, "");
-  Promise.resolve(globalThis.fromUuid?.(uuid)).then(page => {
-    const text = String(page?.text?.content ?? "");
-    pages.set(uuid, text);
-    if (text) globalThis.game?.arcHud?.refresh?.(["main"]);
-  }).catch(() => {});
-  return "";
-}
 
 /* ---------- shared pieces ---------- */
 
@@ -380,6 +388,14 @@ const durationText = activity => {
   return /^(inst|instantaneous)/i.test(label) ? "" : label;
 };
 
+/** What a number of targets is called, by dnd5e's plurals: "creature", "creatures or objects". */
+function countedTargets(type, count) {
+  const counted = config().individualTargetTypes?.[type]?.counted;
+  const key = counted ? `${counted}.${new Intl.PluralRules(globalThis.game?.i18n?.lang || "en").select(count)}` : "";
+  const text = key ? L(key) : "";
+  return text && text !== key ? text : configLabel("individualTargetTypes", type).toLowerCase();
+}
+
 /** Range, area (with Move and Remove once it is placed), targets, duration, and damage or healing as an icon strip. */
 function activityStats(activity, { placed = false, damage = [], heals = false } = {}) {
   const tiles = [];
@@ -394,7 +410,7 @@ function activityStats(activity, { placed = false, damage = [], heals = false } 
     const affects = activity?.target?.affects ?? {};
     const count = number(affects.count);
     const word = affects.type && affects.type !== "self" ? configLabel("individualTargetTypes", affects.type) : "";
-    if (word && (count || affects.type === "ally" || affects.type === "enemy" || affects.special)) tiles.push({ key: "targets", icon: "fa-solid fa-crosshairs", value: [count || "", word.toLowerCase()].filter(Boolean).join(" "), unit: "", title: L(P("Stat.Targets")) });
+    if (word && (count || affects.type === "ally" || affects.type === "enemy" || affects.special)) tiles.push({ key: "targets", icon: "fa-solid fa-crosshairs", value: count ? `${count} ${countedTargets(affects.type, count)}` : word.toLowerCase(), unit: "", title: L(P("Stat.Targets")) });
   }
   const lasts = durationText(activity);
   if (lasts) tiles.push({ key: "duration", icon: "fa-regular fa-clock", value: lasts, unit: "", title: L(D("Duration")) });
@@ -873,13 +889,32 @@ function historyRow(record, index, state, env) {
 
 /* ---------- conditions ---------- */
 
-/** What a condition does: its own effect's text, else the system's rules page. */
-export function conditionWords(actor, condition) {
+/** Whether this user may read the text of what put an effect on a creature: a spell's rules, or an item they can open. */
+const mayRead = item => Boolean(item) && (item.type === "spell" || Boolean(globalThis.game?.user?.isGM) || Boolean(item.testUserPermission?.(globalThis.game?.user, "OBSERVER")));
+
+/**
+ * What a condition does, as blocks: its own effect's text, else the system's rules page, else the text of the spell or
+ * feature it comes from. What a creature concentrates on is told by its spell.
+ */
+export function conditionText(actor, condition) {
   const effect = actor?.effects?.get?.(condition.id) ?? list(actor?.allApplicableEffects?.()).find(entry => entry.id === condition.id);
-  const own = String(effect?.description ?? "");
-  const text = own || pageText(conditionReference(condition.slug));
-  return rulesBlocks(text).map(block => [block.label || block.head, block.parts?.map(part => part.text).join("")].filter(Boolean).join(" ")).filter(Boolean).join(" ");
+  const item = condition.item ?? effectItem(effect);
+  const open = mayRead(item);
+  if (condition.slug === "concentrating") return open ? rulesBlocks(itemText(item), item) : [];
+  const own = rulesBlocks(effect?.description, item);
+  if (own.length) return own;
+  const page = rulesBlocks(pageText(conditionReference(condition.slug)));
+  return page.length || !open ? page : rulesBlocks(itemText(item), item);
 }
+
+/** The same on one line. */
+export const conditionWords = (actor, condition) => conditionText(actor, condition).map(block => [block.label || block.head, block.parts?.map(part => part.text).join("")].filter(Boolean).join(" ")).filter(Boolean).join(" ");
+
+/** What a creature concentrates on, as the Conditions view's first rows. */
+export const concentrationRows = actor => concentration(actor).map(entry => {
+  const row = { ...entry, slug: "concentrating", value: null, valued: false, conc: true };
+  return { ...row, text: [L(D("ConcentratingOn")), conditionWords(actor, row)].filter(Boolean).join(". ") };
+});
 
 /**
  * Every condition and effect on a creature: its picture, name, level with − and + (Exhaustion), its text and a remove
@@ -888,7 +923,7 @@ export function conditionWords(actor, condition) {
 function conditionsComposer(actor, state) {
   if (!actor) return null;
   const canEdit = Boolean(actor.isOwner);
-  const held = concentration(actor).map(entry => ({ id: entry.id, slug: "concentrating", name: entry.name, img: entry.img, value: null, valued: false, conc: true, text: L(D("ConcentratingOn")), canEdit, focus: entry.id === state.conditionId }));
+  const held = concentrationRows(actor).map(row => ({ ...row, canEdit, focus: row.id === state.conditionId }));
   const rows = activeConditions(actor).map(condition => ({
     ...condition, valued: condition.slug === "exhaustion", text: conditionWords(actor, condition),
     canEdit: canEdit && (condition.own || Boolean(actor.effects?.get?.(condition.id))), focus: condition.id === state.conditionId
@@ -1011,9 +1046,9 @@ function stepSummary(step, action, actor) {
 
 const PICK_KINDS = [["all", null], ["strikes", ["strike"]], ["actions", ["system-action", "item-action", "action"]], ["spells", ["spell"]], ["items", ["consumable"]]];
 
-/** New: the character's actions to add, by kind (search filters them in place). */
+/** New: the character's own actions to add, by kind (search filters them in place). A companion's can't be a step. */
 function macroPicker(actions, edit) {
-  const pool = actions.filter(action => action.kind !== "macro");
+  const pool = actions.filter(action => !["macro", "command"].includes(action.kind) && !action.actorUuid);
   const kinds = PICK_KINDS.map(([id, list]) => ({ id, label: L(`ARCHUD.ActionHud.Macro.Kind.${id}`), count: list ? pool.filter(action => list.includes(action.kind)).length : pool.length, on: (edit.kind ?? "all") === id }))
     .filter(kind => kind.id === "all" || kind.count);
   const list = PICK_KINDS.find(([id]) => id === (edit.kind ?? "all"))?.[1] ?? null;

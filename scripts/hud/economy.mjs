@@ -9,7 +9,7 @@
  * Everything is stored on the combatant, so every window shows the same turn and it can be undone.
  */
 import { MODULE_ID, MOVEMENT_OVER, number, setting } from "./constants.mjs";
-import { abilityModifier, activitiesOf, conditionValue, hasCondition, isIncapacitated, list, moveSpeed, rulesVersion, spellSlots } from "./dnd5e.mjs";
+import { abilityModifier, activitiesOf, conditionValue, effectItem, hasCondition, isIncapacitated, list, moveSpeed, rulesVersion, spellSlots } from "./dnd5e.mjs";
 import { attackAction, attackSwaps, bonusAttackSources, effectsOfUse, extraAttackSources, identifierOf, ignoresLoading, multiattackOf, reactionsFrom } from "./features.mjs";
 import { changeFor, slugOfItem } from "./custom-actions.mjs";
 import { commandNeeded, companionMaster, companionSeat, realCombatant } from "./companions.mjs";
@@ -80,10 +80,8 @@ export function turnProfile(actor) {
 /** Spells the creature is under that say how it attacks (Tenser's Transformation), read like a feature of its own. */
 function effectSpells(actor) {
   return list(actor?.effects).flatMap(effect => {
-    if (!effect?.origin || effect.disabled || effect.active === false) return [];
-    let source = null;
-    try { source = globalThis.fromUuidSync?.(effect.origin, { strict: false }) ?? null; } catch { source = null; }
-    const spell = source?.documentName === "Item" ? source : source?.item ?? source?.parent ?? null;
+    if (!effect || effect.disabled || effect.active === false) return [];
+    const spell = effectItem(effect);
     if (spell?.type !== "spell") return [];
     return [{ type: "feat", id: String(spell.id ?? ""), name: String(spell.name ?? ""), system: { identifier: spell.system?.identifier, description: spell.system?.description, activities: {} } }];
   });

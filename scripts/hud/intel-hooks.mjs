@@ -121,7 +121,7 @@ export async function announce(target, facts, roller, lies = null) {
   const name = escape(hidden ? globalThis.game?.i18n?.localize?.("ARCHUD.ActionHud.TargetPanel.UnknownName") ?? "Unknown Creature" : target.name ?? "the creature");
   await globalThis.ChatMessage.create({
     content: `<p><strong>Target intel</strong> · ${name}: ${labels.map(escape).join(", ")} now shows in the HUD.</p>`,
-    whisper: owners.length ? [...owners, ...gms] : [],
+    whisper: [...owners, ...gms],
     speaker: { alias: "Action HUD" },
     flags: { [MODULE_ID]: { intelNotice: true } }
   });

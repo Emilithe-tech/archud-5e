@@ -5,6 +5,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { canUpdateCombatant, combatantForActor, economyAfter, ensureCombatEconomy } from "./economy.mjs";
 import { executeHudAction } from "./execution.mjs";
+import { actionUndoRecord, appendUndoChanges } from "./undo.mjs";
 
 export const HOLD_COST = 1;
 export const HOLD_TRIGGERS = Object.freeze(["enemyNear", "targetMoves", "allyCalls", "foeAttacks"]);
@@ -33,16 +34,20 @@ export async function holdHudAction(actor, action, { selections = {}, trigger = 
     selections: { ...(selections ?? {}) }, trigger: HOLD_TRIGGERS.includes(trigger) ? trigger : HOLD_TRIGGERS[0], actions: HOLD_COST
   };
   const changes = { [`flags.${MODULE_ID}.${FLAG}`]: [...getHeldActions(actor, combat), entry] };
-  if (next) changes[`flags.${MODULE_ID}.economy`] = next;
+  if (next) {
+    const name = globalThis.game?.i18n?.localize?.("ARCHUD.ActionHud.DnD.Ready") ?? "Ready";
+    const record = { ...actionUndoRecord(actor, { id: "", name }, economy), item: entry.name, img: entry.img, spent: { type: "action", count: HOLD_COST }, readied: entry.id };
+    Object.assign(changes, { [`flags.${MODULE_ID}.economy`]: next, ...appendUndoChanges(combatant, record) });
+  }
   await combatant.update(changes);
   return entry;
 }
 
 /** Fire a readied action now: it costs the creature's reaction. */
-export async function fireHeldAction(actor, heldId, { targetToken = null, event = null, combat = globalThis.game?.combat } = {}) {
+export async function fireHeldAction(actor, heldId, { targetToken = null, event = null, placed = false, combat = globalThis.game?.combat } = {}) {
   const entry = getHeldActions(actor, combat).find(held => held.id === heldId);
   if (!entry) return { success: false, reason: "That readied action is gone." };
-  const result = await executeHudAction(actor, entry.actionId, { selections: entry.selections, targetToken, event, costOverride: { type: "reaction", actions: 1 } });
+  const result = await executeHudAction(actor, entry.actionId, { selections: entry.selections, targetToken, event, placed, fired: entry, costOverride: { type: "reaction", actions: 1 } });
   if (result.success) await dropHeldAction(actor, heldId, combat);
   return result;
 }

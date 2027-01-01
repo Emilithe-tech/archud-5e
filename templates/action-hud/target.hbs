@@ -14,7 +14,8 @@
     <p class="ah-note">{{initiative.status}}</p>
     {{else}}
     <div class="ah-init-head"><span class="ah-lbl">{{localize "ARCHUD.ActionHud.Initiative.Title"}}</span><span class="ah-init-formula">{{initiative.formula}}</span></div>
-    {{#if initiative.canRoll}}<button type="button" class="ah-btn primary ah-init-roll" data-action="rollInitiative"><i class="fa-solid fa-dice"></i>{{localize "ARCHUD.ActionHud.Initiative.Roll"}}</button>{{/if}}
+    {{#if initiative.canRoll}}<label class="ah-init-bonus"><span>{{localize "ARCHUD.ActionHud.Initiative.Bonus"}}</span><input type="text" name="archudInitiativeBonus" data-init-bonus value="{{initiative.bonus}}" placeholder="+1d4" autocomplete="off" spellcheck="false"></label>
+    <button type="button" class="ah-btn primary ah-init-roll" data-action="rollInitiative"><i class="fa-solid fa-dice"></i>{{localize "ARCHUD.ActionHud.Initiative.Roll"}}</button>{{/if}}
     {{/if}}
     {{#if initiative.npcs}}<button type="button" class="ah-btn ah-init-npcs" data-action="rollNpcInitiative"><i class="fa-solid fa-users"></i>{{initiative.npcLabel}}</button>{{/if}}
   </div>

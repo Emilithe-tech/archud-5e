@@ -67,7 +67,7 @@ export function defaultHudPreferences() {
     remembered: {},
     saved: [],
     partyPins: [],
-    filters: { domain: "", query: "", traits: [], tab: "favorites", timing: "all", favorites: "all" },
+    filters: { domain: "", query: "", traits: [], tab: "favorites", timing: "all", favorites: "" },
     workspace: HUD_WORKSPACES.NORMAL,
     selectedCompanionUuid: "",
     reducedMotion: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
@@ -109,8 +109,23 @@ export async function setHudPreferences(actor, changes = {}, user = globalThis.g
   const merged = merge ? merge(current, changes, { inplace: false, recursive: true }) : { ...current, ...changes };
   for (const [field, value] of Object.entries(changes)) if (Array.isArray(value)) merged[field] = value;
   all[key] = normalizeHudPreferences(merged);
-  await user.setFlag(MODULE_ID, FLAG, all);
+  await user.setFlag(MODULE_ID, `${FLAG}.${key}`, all[key]);
   return all[key];
+}
+
+/** Whether the creature a set of choices is kept for is still in the world. */
+function stillHere(key) {
+  const [, scene, token] = /^Scene_([A-Za-z0-9]{16})_Token_([A-Za-z0-9]{16})/.exec(key) ?? [];
+  if (scene) return Boolean(globalThis.game?.scenes?.get?.(scene)?.tokens?.get?.(token));
+  const [, actor] = /^Actor_([A-Za-z0-9]{16})$/.exec(key) ?? [];
+  return !actor || Boolean(globalThis.game?.actors?.get?.(actor));
+}
+
+/** Forget the choices kept for creatures that are gone, so a GM's don't pile up with every monster they have played. */
+export async function pruneHudPreferences(user = globalThis.game?.user) {
+  const gone = Object.keys(user?.getFlag?.(MODULE_ID, FLAG) ?? {}).filter(key => !stillHere(key));
+  if (gone.length) await user.update({ flags: { [MODULE_ID]: { [FLAG]: Object.fromEntries(gone.map(key => [key, globalThis._del])) } } });
+  return gone.length;
 }
 
 export async function recordRecentAction(actor, actionId, selections = null, user = globalThis.game?.user) {

@@ -10,7 +10,7 @@
  */
 import { MODULE_ID, number, setting } from "./constants.mjs";
 import { resultsVisible } from "./chat.mjs";
-import { APPLY_KINDS, applyRoll, dropEntry, speakerActor } from "./damage-relay.mjs";
+import { APPLIED, APPLY_KINDS, applyRoll, dropEntry, speakerActor } from "./damage-relay.mjs";
 import { damageLabel, list, playersCanSeeName } from "./dnd5e.mjs";
 import { attackLabel } from "./outcomes.mjs";
 import { isLeadWindow } from "./windows.mjs";
@@ -207,13 +207,13 @@ export async function applyIncoming(actor, id, { multiplier = 1, messages = glob
   return applied;
 }
 
-/** When a combat ends, the hits still waiting on its creatures go with it. */
+/** When a combat ends, the hits still waiting on its creatures go with it, and what was applied to them (there's no undo left to give it back). */
 export async function clearForCombat(combat, { game = globalThis.game, lead = isLeadWindow } = {}) {
   const gm = game?.users?.activeGM ?? null;
   if (!gm || gm.id !== game.user?.id || !lead()) return;
   for (const combatant of combat?.combatants ?? []) {
     const actor = combatant.actor;
-    if (actor?.flags?.[MODULE_ID]?.[FLAG]) await actor.unsetFlag(MODULE_ID, FLAG);
+    for (const flag of [FLAG, APPLIED]) if (actor?.flags?.[MODULE_ID]?.[flag]) await actor.unsetFlag(MODULE_ID, flag);
   }
 }
 

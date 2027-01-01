@@ -12,6 +12,7 @@ import { attackWays, commandCompanion, creditFor, ensureCombatEconomy, settle, s
 import { commandLine } from "./companion-hud.mjs";
 import { activitiesOf, activityOfItem, hasCondition, kindOf, list, resolved, rulesVersion } from "./dnd5e.mjs";
 import { recordRecentAction } from "./preferences.mjs";
+import { saveNote } from "./save-prompt.mjs";
 import { actionUndoRecord, appendUndoChanges } from "./undo.mjs";
 import { rulePage, standardAction, studySkill } from "./standard.mjs";
 
@@ -206,14 +207,15 @@ export function unarmedDC(actor) {
 const escapeText = text => String(text ?? "").replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[char]);
 
 /** Say in chat what a standard action was, linked to the system's rules page. */
-async function announce(actor, action, { note = "", save = null } = {}) {
+async function announce(actor, action, { note = "", save = null, tokens = [] } = {}) {
   const Message = globalThis.ChatMessage?.implementation ?? globalThis.ChatMessage;
   if (!Message?.create) return null;
   const page = rulePage(action.ruleKey);
   const name = page ? `@UUID[${page}]{${escapeText(action.name)}}` : escapeText(action.name);
   const roll = save ? `<p>[[/save ability=${save.abilities.join("|")} dc=${save.dc}]]</p>` : "";
   const content = `<p><strong>${name}</strong>${note ? ` · ${escapeText(note)}` : ""}</p>${roll}`;
-  return Message.create({ speaker: Message.getSpeaker?.({ actor }), content, flags: { [MODULE_ID]: { standard: action.actionSlug } } });
+  const asked = save ? saveNote({ ...save, name: action.name }, tokens) : null;
+  return Message.create({ speaker: Message.getSpeaker?.({ actor }), content, flags: { [MODULE_ID]: { standard: action.actionSlug, ...(asked ? { save: asked } : {}) } } });
 }
 
 async function toggleStatus(actor, status, active) {
@@ -249,10 +251,10 @@ async function runStandard(actor, action, { selections, targetToken, economy }) 
 }
 
 /** Grapple and Shove: a save against the attacker's DC (2024), or Athletics against the target's check (2014). */
-async function runGrab(actor, action, entry, { selections, undo }) {
+async function runGrab(actor, action, entry, { selections, targetToken, undo }) {
   if (entry.save) {
     const dc = unarmedDC(actor);
-    const message = await announce(actor, action, { save: { abilities: entry.save.abilities, dc }, note: selections.choice ? L(`ARCHUD.ActionHud.Standard.Choice.${selections.choice}`, "") : "" });
+    const message = await announce(actor, action, { save: { abilities: entry.save.abilities, dc }, tokens: targetToken ? [targetToken] : [], note: selections.choice ? L(`ARCHUD.ActionHud.Standard.Choice.${selections.choice}`, "") : "" });
     return { success: true, output: message ?? true, message, usageId: message?.id ?? "", record: undo };
   }
   const rolls = await actor.rollSkill({ skill: entry.contest.roll, ...rollChoices(selections) }, { ...QUIET }, { ...messageMode(selections), data: { flags: { [MODULE_ID]: { standard: entry.slug } } } });
@@ -309,9 +311,10 @@ export function chosenEffects(action, selections = {}) {
 
 /**
  * Use an action. `placed` says the area is dealt with: true for none, or the ids of the regions already placed for it
- * (they go when the action is undone); otherwise dnd5e asks where it goes.
+ * (they go when the action is undone); otherwise dnd5e asks where it goes. `fired` is the readied action this lets go,
+ * which is readied again when it's undone.
  */
-export async function executeHudAction(actor, actionOrId, { selections = {}, targetToken = [...(globalThis.game?.user?.targets ?? [])][0] ?? null, event = null, costOverride = null, placed = false } = {}) {
+export async function executeHudAction(actor, actionOrId, { selections = {}, targetToken = [...(globalThis.game?.user?.targets ?? [])][0] ?? null, event = null, costOverride = null, placed = false, fired = null } = {}) {
   const found = await findHudAction(actor, actionOrId);
   if (!actor || !found) return { success: false, reason: "That action is no longer available." };
   const picks = selections ?? {};
@@ -355,6 +358,7 @@ export async function executeHudAction(actor, actionOrId, { selections = {}, tar
       origin: actor.items?.get?.(ran.itemId ?? "")?.uuid ?? ""
     };
     if (outcome.record) Object.assign(record, outcome.record);
+    if (fired) record.fired = fired;
     if (outcome.usage?.effects?.length) record.effects = outcome.usage.effects.map(effect => effect?.uuid).filter(Boolean);
     const areas = [...(outcome.regions ?? []), ...(Array.isArray(placed) ? placed : [])];
     if (areas.length) record.regions = areas;

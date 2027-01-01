@@ -104,21 +104,20 @@ export function isRecallKnowledgeAction(action) {
   return action?.actionSlug === "study";
 }
 
-export const FAVORITE_FILTERS = Object.freeze(["all", "recent", "favorited"]);
+/** Favorites shows one of these at a time: what you favorited, or what you used last. */
+export const FAVORITE_FILTERS = Object.freeze(["favorited", "recent"]);
 
 /** Actions in one tab, filtered by timing (or, on Favorites, by recent / favorited) and an optional search inside that tab. */
-export function hudTabActions(actions, { tab = "favorites", timing = "all", favorite = "all", spellRank = "all", query = "", pins = [], recent = [] } = {}) {
+export function hudTabActions(actions, { tab = "favorites", timing = "all", favorite = "favorited", spellRank = "all", query = "", pins = [], recent = [] } = {}) {
   const needle = String(query ?? "").trim().toLowerCase();
   const favorites = tab === "favorites";
   let inTab;
   if (favorites) {
-    // Favorited (pinned) first, then what was used last; before anything has been used, the ready attacks stand in for Recent.
     const pinned = pins.map(id => actions.find(action => action.id === id)).filter(Boolean);
     const used = recent.map(id => actions.find(action => action.id === id)).filter(Boolean);
-    const lately = used.length ? used : actions.filter(action => action.kind === "strike" && action.ready && action.canAttack !== false && !action.actorUuid);
     // what's still to do this turn (commanding a companion) leads
     const leads = actions.filter(action => action.lead);
-    inTab = favorite === "favorited" ? pinned : favorite === "recent" ? [...leads, ...lately] : [...leads, ...pinned, ...lately];
+    inTab = [...leads, ...(favorite === "recent" ? used : pinned)];
   } else inTab = actions.filter(action => hudTabOf(action) === tab);
   const spells = tab === "spells";
   const listed = [...new Map(inTab.map(action => [action.id, action])).values()]

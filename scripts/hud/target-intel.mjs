@@ -16,7 +16,7 @@ import {
   DEFAULT_HEALTH_BANDS, DEFAULT_RECALL_ORDER, GRANTABLE_MODES, HP_DISPLAY, INTEL_FACTS, INTEL_FACT_IDS, IWR_KEYS, LIE_CONDITIONS, LIE_DAMAGE_TYPES, MODULE_ID,
   REVEAL_MODES, REVEAL_MODE_LABELS, SAVE_KEYS, clamp, number, setting
 } from "./constants.mjs";
-import { abilityLabel, activeConditions, actorLevel, armorClass, crText, defenses, hitPoints, partyFor, playersCanSeeName, saveModifier } from "./dnd5e.mjs";
+import { abilityLabel, activeConditions, actorLevel, armorClass, crText, defenses, hitPoints, partyFor, playersCanSeeName, playersParty, saveModifier } from "./dnd5e.mjs";
 
 const STORE = "intel";
 
@@ -77,7 +77,7 @@ export function creatureKey(actor) {
 }
 
 export function partyKey(viewerActor = null) {
-  const party = (viewerActor ? partyFor(viewerActor) : null) ?? globalThis.game?.actors?.party ?? null;
+  const party = (viewerActor ? partyFor(viewerActor) : null) ?? playersParty();
   return String(party?.id ?? "party").replace(/[^A-Za-z0-9_-]/g, "_");
 }
 

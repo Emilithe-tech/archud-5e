@@ -1,5 +1,6 @@
 /** Everything the HUD shows, read from the actor and the turn in one synchronous pass. */
 import { commandActions, companionTurn, companionsFor, creatureSwitches } from "./companion-hud.mjs";
+import { seatKey } from "./companions.mjs";
 import { MODULE_ID, number } from "./constants.mjs";
 import { cardAvailability, resolvedCost, spellWarning } from "./availability.mjs";
 import { FAVORITE_FILTERS, HUD_TABS, HUD_TIMING_FILTERS, OPEN_SEARCH_TABS, allActions, hudKindOf, hudTabActions, isRecallKnowledgeAction, spellGroupOf, spellGroups } from "./catalog.mjs";
@@ -254,7 +255,7 @@ export function cardView(actor, action, index, economy) {
   const img = action.img && !String(action.img).startsWith("icons/svg/") ? action.img : "";
   const view = {
     id: action.id, name: action.name, img, icon: action.icon ?? KIND_ICONS[kind],
-    kind, kindLabel: action.kind === "spell" ? spellBand(action) : `ARCHUD.ActionHud.Kinds.${kind}`, hotkey: "", cost: costOf(action, {}, { actor: owner, economy: turn }), detail: cardDetail(owner, action),
+    kind, kindLabel: action.whose ? action.whose : action.kind === "spell" ? spellBand(action) : `ARCHUD.ActionHud.Kinds.${kind}`, hotkey: "", cost: costOf(action, {}, { actor: owner, economy: turn }), detail: cardDetail(owner, action),
     disabled: (!availability.available || Boolean(warning)) && kind !== "macro", reason: availability.available ? warning : availability.reason, pinned: false,
     concentration: Boolean(action.concentration), ritual: Boolean(action.ritual)
   };
@@ -362,7 +363,7 @@ export function cardsContext(actor, actions, state, preferences, economy) {
   const spellRank = spellGroups(actions).includes(state.spellRank) ? state.spellRank : "all";
   // Items, Macros: no Action / Bonus action / Reaction filter, the search always open.
   const open = OPEN_SEARCH_TABS.includes(tab);
-  const favorite = FAVORITE_FILTERS.includes(state.favFilter) ? state.favFilter : "all";
+  const favorite = FAVORITE_FILTERS.includes(state.favFilter) ? state.favFilter : FAVORITE_FILTERS[0];
   const listed = hudTabActions(actions, { tab, timing: open ? "all" : state.timing, favorite, spellRank, query: state.searchOpen || open ? state.query : "", pins: preferences.pins, recent: preferences.recent });
   let views = listed.map(action => {
     try {
@@ -379,6 +380,7 @@ export function cardsContext(actor, actions, state, preferences, economy) {
   views = [...views.filter(view => view.partOf && !view.disabled), ...views.filter(view => !view.partOf || view.disabled)];
   const page = pageOf(views, state);
   page.cards = page.cards.map((view, index) => ({ ...view, hotkey: index < HOTKEY_CARDS ? (index + 1) % 10 : "" }));
+  if (tab === "favorites" && !(state.searchOpen && state.query)) page.emptyText = L(`ARCHUD.ActionHud.Favorites.${favorite}None`);
   return page;
 }
 
@@ -454,7 +456,8 @@ function tabsFor(actions, state, preferences) {
   return HUD_TABS.map(tab => {
     const count = tab.id === "saved" ? preferences.saved.length : tab.id === "proficiencies" ? proficiencyChecks(state.actor).length
       : hudTabActions(actions, { tab: tab.id, timing: "all", pins: preferences.pins, recent: preferences.recent }).length;
-    return { id: tab.id, icon: tab.icon, label: `ARCHUD.ActionHud.Tabs.${tab.id}`, count, active: tab.id === state.tab, empty: !count, end: tab.id === "macros" };
+    const empty = !count && !(tab.id === "favorites" && hudTabActions(actions, { tab: tab.id, favorite: "recent", recent: preferences.recent }).length);
+    return { id: tab.id, icon: tab.icon, label: `ARCHUD.ActionHud.Tabs.${tab.id}`, count, active: tab.id === state.tab, empty, end: tab.id === "macros" };
   }).filter(tab => tab.id !== "companions" || tab.count);
 }
 
@@ -474,9 +477,9 @@ export function timingContext(state, actions = []) {
       ...groups.map(group => ({ id: group, label: label(group), active: current === group, action: "setSpellRank" }))];
   }
   if (state.tab === "favorites") {  // Recent or Favorited instead of Action / Bonus action / Reaction.
-    const current = FAVORITE_FILTERS.includes(state.favFilter) ? state.favFilter : "all";
+    const current = FAVORITE_FILTERS.includes(state.favFilter) ? state.favFilter : FAVORITE_FILTERS[0];
     const icons = { recent: "fa-solid fa-clock-rotate-left", favorited: "fa-solid fa-star" };
-    return FAVORITE_FILTERS.map(id => ({ id, label: id === "all" ? "ARCHUD.ActionHud.Timing.all" : `ARCHUD.ActionHud.Favorites.${id}`, active: current === id, action: "setFavFilter", icon: icons[id] ?? "" }));
+    return FAVORITE_FILTERS.map(id => ({ id, label: `ARCHUD.ActionHud.Favorites.${id}`, active: current === id, action: "setFavFilter", icon: icons[id] }));
   }
   return HUD_TIMING_FILTERS.map(id => ({ id, label: `ARCHUD.ActionHud.Timing.${id}`, active: id === state.timing, ...(TIMING_MARKS[id] ?? {}) }));
 }
@@ -520,11 +523,15 @@ export function targetContext(actor, presentation, token) {
 
 /* ---------- everything the HUD shows ---------- */
 
-/** The actor's actions plus its companions' (tagged with the companion, so they run as that creature). */
+/**
+ * The actor's actions plus its companions' (tagged with the companion, so they run as that creature). Two summons of one
+ * kind share their actor's id, so each one's cards go by its seat, and with several companions they say whose they are.
+ */
 export function hudActions(actor, { user = globalThis.game?.user } = {}) {
   const own = discoverHudActions(actor, { user });
-  const companions = companionsFor(actor).flatMap(companion => discoverHudActions(companion, { includeMacros: false })
-    .map(action => ({ ...action, id: `${companion.id}:${action.id}`, baseId: action.id, actorUuid: companion.uuid, ownerActor: companion, name: `${action.name}`, tags: [...action.tags, companion.name], category: companion.name })));
+  const others = companionsFor(actor);
+  const companions = others.flatMap(companion => discoverHudActions(companion, { includeMacros: false })
+    .map(action => ({ ...action, id: `${seatKey(companion)}:${action.id}`, baseId: action.id, whose: others.length > 1 ? companion.name : "", actorUuid: companion.uuid, ownerActor: companion, name: `${action.name}`, tags: [...action.tags, companion.name], category: companion.name })));
   return [...own, ...commandActions(actor), ...companions];
 }
 

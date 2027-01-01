@@ -14,24 +14,25 @@ import { isLeadWindow } from "./windows.mjs";
 import { FAVORITE_FILTERS, HUD_TABS, HUD_TIMING_FILTERS, OPEN_SEARCH_TABS } from "./catalog.mjs";
 import { CHAT_MIN_HEIGHT, clearChatLog, exportChatLog, getChatLayout, nextChatSnap, openFullCard, setChatLayout, setMessageMode } from "./chat.mjs";
 import { livePicks } from "./availability.mjs";
-import { buildComposer, conditionWords, creatureRowRules, strikeOutcomeCard, useTargets } from "./composers.mjs";
+import { buildComposer, conditionText, creatureRowRules, strikeOutcomeCard, useTargets } from "./composers.mjs";
+import { textsPending, textsRead } from "./rules-text.mjs";
 import { answerQuestion, openQuestions, questionAction, questionDraft, questionOf, questionRow, sendAsk } from "./recall-ask.mjs";
 import { clearProfiles, combatantForActor, economyCycleKey, ensureCombatEconomy, getCombatEconomy, resetCombatEconomy } from "./economy.mjs";
 import { applyDraft, changeDraft, editDraft, plainReading, resetDraft } from "./custom-actions.mjs";
 import { activityAt, executeHudAction, findHudAction, unarmedDC } from "./execution.mjs";
 import { DEGREES, areaOf, attackLabel, bestSave, checkResult, damageDetail, damageSummary, placeActivityArea, regionTokens, rerollWithInspiration, rollActivityDamage, rollAnotherAttack, rollDamageAfterStrike, rollStrikeDamage, rollTargetSave, rollsDamage, saveOf, savesFromChat, strikeResult, targetTokens } from "./outcomes.mjs";
 import { getTargetIntelPresentation, isAlly } from "./target-intel.mjs";
-import { dropHeldAction, fireHeldAction, holdHudAction } from "./held.mjs";
+import { dropHeldAction, fireHeldAction, getHeldActions, holdHudAction } from "./held.mjs";
 import { applyRoll, ownsTarget, requestApply } from "./damage-relay.mjs";
 import { applyIncoming, dismissIncoming, incomingView, queueEntries } from "./incoming.mjs";
 import { dyingState, rollDeathSave } from "./dying.mjs";
-import { abilityLabel, activeConditions, concentration, conditionReference, legendary, partyMembers } from "./dnd5e.mjs";
+import { abilityLabel, activeConditions, concentration, conditionReference, effectItem, legendary, partyMembers } from "./dnd5e.mjs";
 import { rulePage, standardAction } from "./standard.mjs";
 import { gentleTextWheel } from "./wheel.mjs";
 import { HEIGHT_PX, heightCss, heightPx } from "./sizes.mjs";
 import { HOTKEYS } from "./keys.mjs";
 import { isOn, setOn } from "./power.mjs";
-import { rollInitiativeWith } from "./initiative.mjs";
+import { bonusFormula, initiativeFormula, rollInitiativeWith } from "./initiative.mjs";
 import { HUD_PARTS, hudRefreshPartsForActor, mapHudParts } from "./invalidation.mjs";
 import { captureTabs, playTabs, sinkComposer } from "./motion.mjs";
 import { getHudPreferences, plannedTokens, prepareHudAction, rememberedSelections, removePreparedHudAction, setHudPreferences, togglePartyPin, togglePinnedAction } from "./preferences.mjs";
@@ -317,7 +318,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
   actor = null;
 
   state = { mid: "cards", tab: "favorites", timing: "all", searchOpen: false, query: "", page: 0, partyOpen: false, chip: "", composer: blankComposer(), targetTokens: null, focusTokenId: null, requestedSave: null,
-    rtab: "target", unread: 0, chatOpenId: "", chatDraft: "", scale: 1, initiativeKind: "", initiativeKindsOpen: false, spellRank: "all",
+    rtab: "target", unread: 0, chatOpenId: "", chatDraft: "", scale: 1, initiativeKind: "", initiativeBonus: "", initiativeKindsOpen: false, spellRank: "all",
     cat: "all", pick: "", menuOpen: false, crQuery: "", lastStrike: null, crOut: null, incomingOpen: false, incomingId: "" };
 
   #rollPrompted = "";
@@ -373,7 +374,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
       const owner = action?.ownerActor ?? this.actor;
       const area = this.state.composer.area ?? {};
       const areaTokens = area.regions?.length ? regionTokens(area.regions) : hud.tokens;
-      const areaSaves = area.cast ? savesFromChat(area.usageId ?? "", areaTokens, { dc: area.dc ?? 0, since: area.since ?? 0 }) : {};
+      const areaSaves = area.cast ? savesFromChat(area.usageId ?? "", areaTokens, { dc: area.dc ?? 0, since: area.since ?? 0, abilities: area.abilities ?? null }) : {};
       composer = buildComposer(this.actor, this.state, { ...hud, targetRows: hud.targetView.rows, ownerEconomy: getCombatEconomy(owner), areaSaves, focusTokenId: this.state.focusTokenId, targetOrder: this.#targets().map(token => token.id), askPresentation });
       if (!composer) this.state.mid = "cards";
     }
@@ -443,13 +444,20 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     const combatant = combatantForActor(this.actor, combat);
     if (!combat || !combatant || Number.isFinite(combatant.initiative) || this.#dieRolling) return;
     const kind = this.state.initiativeKind || this.#context?.initiative?.rollKind?.id || "";
+    const bonus = bonusFormula(this.state.initiativeBonus);
+    if (bonus === null) {
+      ui.notifications.warn(game.i18n.format("ARCHUD.ActionHud.Initiative.BonusBad", { text: this.state.initiativeBonus }));
+      this.element?.querySelector("[data-init-bonus]")?.focus();
+      return;
+    }
     this.state.initiativeKindsOpen = false;
     this.#dieRolling = true;
     try {
       this.#playDiceSound();
       await this.#tumbleDie();
       this.#revealFor = combatant.id;
-      await rollInitiativeWith(this.actor, kind, combat);
+      await rollInitiativeWith(this.actor, kind, { bonus, combat });
+      this.state.initiativeBonus = "";
     } finally {
       this.#dieRolling = false;
     }
@@ -723,6 +731,18 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
         if (event.key !== "Escape") event.stopPropagation();
         if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); void this.#sendChat(); }
         else if (event.key === "Escape") { event.stopPropagation(); event.currentTarget.blur(); }
+      });
+      // Initiative's bonus or penalty: the formula beside the title follows while it's typed, and Enter rolls.
+      const bonus = element.querySelector("[data-init-bonus]");
+      bonus?.addEventListener("input", event => {
+        this.state.initiativeBonus = event.currentTarget.value;
+        const formula = initiativeFormula(this.actor, this.state);
+        if (formula) element.querySelector(".ah-init-formula")?.replaceChildren(formula);
+      });
+      bonus?.addEventListener("keydown", event => {
+        event.stopPropagation();
+        if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); void ArcHud.#onRollInitiative.call(this); }
+        else if (event.key === "Escape") event.currentTarget.blur();
       });
       const grip = element.querySelector("[data-hud-grip]");
       grip?.addEventListener("pointerdown", event => this.#dragChat(event, grip, element));
@@ -1018,11 +1038,15 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = controlledCombatActor(this.actor);
     if (!actor) return this.close();
     if (!sameActor(actor, this.actor)) {
-      const filters = getHudPreferences(actor).filters;
-      const tab = isCreature(actor) ? (!filters.tab || filters.tab === "favorites" ? "all" : filters.tab) : filters.tab || "favorites";
+      const { filters, pins, recent } = getHudPreferences(actor);
+      // A creature opens on All; a character on Favorites, or on its attacks while it has nothing there yet.
+      const first = isCreature(actor) ? "all" : pins.length || recent.length ? "favorites" : "strikes";
+      const tab = !filters.tab || filters.tab === "favorites" ? first : filters.tab;
+      const favFilter = FAVORITE_FILTERS.includes(filters.favorites) ? filters.favorites : recent.length && !pins.length ? "recent" : "favorited";
       // the GM's damage queue isn't about one creature, so it stays open
       const queue = this.state.mid === "composer" && this.state.composer?.kind === "damage" ? this.state.composer : null;
-      this.state = { ...this.state, mid: "cards", tab, timing: HUD_TIMING_FILTERS.includes(filters.timing) ? filters.timing : "all", favFilter: FAVORITE_FILTERS.includes(filters.favorites) ? filters.favorites : "all", searchOpen: false, query: "", page: 0, chip: "", composer: blankComposer(), initiativeKind: "",
+      this.#leaveComposer();
+      this.state = { ...this.state, mid: "cards", tab, timing: HUD_TIMING_FILTERS.includes(filters.timing) ? filters.timing : "all", favFilter, searchOpen: false, query: "", page: 0, chip: "", composer: blankComposer(), initiativeKind: "", initiativeBonus: "",
         cat: "all", pick: "", menuOpen: false, crQuery: "", lastStrike: null, crOut: null, incomingOpen: false, incomingId: "" };
       if (queue) Object.assign(this.state, { mid: "composer", composer: queue });
     }
@@ -1040,6 +1064,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!tokenId) return false;
     this.pendingIntel = "";
     if (!canvas?.tokens?.get?.(tokenId)?.actor) return false;
+    this.#leaveComposer();
     this.state.mid = "composer";
     this.state.chip = "";
     this.state.composer = { ...blankComposer(), kind: "defenses", subject: "target", tokenId };
@@ -1078,7 +1103,21 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.#closeComposer();
   }
 
+  /**
+   * What the open composer leaves behind when something takes its place: Ask about closed without a pick reveals in the
+   * GM's order, and an area placed for something that was never used comes off the scene.
+   */
+  #leaveComposer() {
+    const composer = this.state.composer;
+    if (!composer || composer.left) return;
+    composer.left = true;
+    if (composer.kind === "ask") sendAsk(composer.messageId, null);
+    if (composer.used || composer.area?.cast) return;
+    for (const id of composer.area?.regions ?? []) canvas?.scene?.regions?.get?.(id)?.delete?.().catch(error => console.warn(`${MODULE_ID} | Couldn't remove the unused area`, error));
+  }
+
   #openComposer(changes) {
+    this.#leaveComposer();
     const remembered = changes.actionId ? livePicks(this.#action(changes.actionId), rememberedSelections(getHudPreferences(this.actor).remembered?.[changes.actionId], changes.actionId)) : {};
     this.#play(this.state.mid === "composer" ? "swap" : "open");
     this.state.mid = "composer";
@@ -1089,8 +1128,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #closeComposer() {
     if (this.state.mid !== "composer") return this.render({ parts: ["main"] });
-    // Closing Ask about without picking: the check reveals in the GM's order.
-    if (this.state.composer?.kind === "ask") sendAsk(this.state.composer.messageId, null);
+    this.#leaveComposer();
     const closing = this.state.composer;
     await sinkComposer(this.element);
     // Something else opened while it sank (a card clicked mid-close): that one stays open.
@@ -1248,8 +1286,17 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onSetTab(event, target) {
     const tab = target.dataset.tab;
     if (!HUD_TABS.some(entry => entry.id === tab) && tab !== "all") return;
-    if (this.state.mid === "composer") await sinkComposer(this.element);
-    this.#play(this.state.mid === "composer" ? "close" : "cards");
+    const closing = this.state.mid === "composer" ? this.state.composer : null;
+    if (closing) {
+      this.#leaveComposer();
+      await sinkComposer(this.element);
+      // Something else opened while it sank: that one stays open, over the new tab.
+      if (this.state.composer !== closing) {
+        Object.assign(this.state, { tab, page: 0 });
+        return this.render({ parts: ["main", "rail"] });
+      }
+    }
+    this.#play(closing ? "close" : "cards");
     this.state = { ...this.state, tab, page: 0, mid: "cards", composer: blankComposer(), searchOpen: false, query: "" };
     await this.render({ parts: ["main", "rail"] });
     this.#saveFilters({ tab });
@@ -1288,7 +1335,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Favorites: All, Recent (what was used last) or Favorited (pinned). Kept per character like the other filters.
+   * Favorites: Favorited (pinned) or Recent (what was used last). Kept per character like the other filters.
    * @this {ArcHud}
    */
   static async #onSetFavFilter(event, target) {
@@ -1602,18 +1649,29 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     composer.rulesOpen = false;
     const action = this.#action(this.#context?.composer?.actionId ?? composer.actionId);
     if (!action) return;
-    const picks = this.#picks();
+    const regions = composer.area?.regions ?? [];
+    await this.#useInComposer(action, this.#picks(), options => this.#execute(action, options), { event, placed: regions.length ? regions : true });
+  }
+
+  /** Use the action open in the composer: `run` does it, and what came of it (the attack, the check, the saves) shows on the right. */
+  async #useInComposer(action, picks, run, options) {
+    const composer = this.state.composer;
     const token = this.#targetToken();
     const owner = action.ownerActor ?? this.actor;
-    const regions = composer.area?.regions ?? [];
-    const result = await this.#execute(action, { selections: picks, event, placed: regions.length ? regions : true });
+    const result = await run({ selections: picks, targetToken: token, ...options });
+    if (result?.success) {
+      composer.used = true;
+      // what it was cast at stays picked: with its last slot gone, the next level up would stand in for it
+      if (picks.castOption !== undefined) composer.selections.castOption = String(picks.castOption);
+    }
     if (result?.success && result.action?.kind === "command") {
       await this.#closeComposer();
       const companion = tokenOf(result.action.companion);
       if (companion) switchTo(companion.id);
-      return;
+      return result;
     }
     const outcome = result?.outcome ?? {};
+    const regions = Array.isArray(options.placed) ? options.placed : outcome.regions ?? [];
     const usageId = result?.usage?.message?.id ?? outcome.usageId ?? "";
     const roll = action.kind === "strike" ? result?.output : outcome.attackRoll;
     let keep = false;
@@ -1636,13 +1694,14 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
       const activity = entry ? null : activityAt(owner, action, picks);
       const save = saveOf(activity);
       if (entry?.save || save || rollsDamage(activity) || (regions.length && areaOf(activity))) {
-        composer.area = { ...(composer.area ?? {}), cast: true, usageId, since: Date.now() - 1000, dc: entry?.save ? unarmedDC(owner) : save?.dc ?? 0, picks };
+        composer.area = { ...(composer.area ?? {}), regions, cast: true, usageId, since: Date.now() - 1000, dc: entry?.save ? unarmedDC(owner) : save?.dc ?? 0, abilities: entry?.save?.abilities ?? save?.abilities ?? null, picks };
         keep = Boolean(entry?.save || save || rollsDamage(activity));
         if (rollsDamage(activity) && setting("autoRollAbilityDamage", false)) await ArcHud.#onRollSpellDamage.call(this);
       }
     }
     this.#afterUse(result, { keepComposer: keep });
     this.render({ parts: ["hero", "rail"] });
+    return result;
   }
 
   /**
@@ -1676,7 +1735,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!actor?.isOwner || !status) return;
     await actor.toggleStatusEffect?.(status, { active: true });
     const action = this.#action(this.state.composer.actionId);
-    await noteTargetStatus(action?.ownerActor ?? this.actor, String(action?.id ?? ""), { status, token: token.document?.uuid ?? "" });
+    await noteTargetStatus(action?.ownerActor ?? this.actor, String(action?.baseId ?? action?.id ?? ""), { status, token: token.document?.uuid ?? "" });
     this.render({ parts: ["main", "target"] });
   }
 
@@ -2007,10 +2066,11 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     const action = this.#action(composer.actionId);
     const owner = action?.ownerActor ?? this.actor;
     const entry = action?.kind === "system-action" ? standardAction(action.actionSlug) : null;
-    const save = entry?.save ? { abilities: entry.save.abilities, dc: unarmedDC(owner) } : action ? saveOf(activityAt(owner, action, composer.area?.picks ?? this.#picks())) : null;
+    const activity = action && !entry?.save ? activityAt(owner, action, composer.area?.picks ?? this.#picks()) : null;
+    const save = entry?.save ? { abilities: entry.save.abilities, dc: unarmedDC(owner) } : activity ? saveOf(activity) : null;
     const current = card?.degCls?.split(" ").pop() ?? (target.dataset.degree || "none");
     if ((!current || current === "none") && token?.actor?.isOwner && save) {
-      await rollTargetSave(token, bestSave(token.actor, save.abilities), save.dc, { usageId: composer.area?.usageId ?? "" });
+      await rollTargetSave(token, bestSave(token.actor, save.abilities), save.dc, { usageId: composer.area?.usageId ?? "", activity });
       return this.render({ parts: ["main"] });
     }
     const next = DEGREES[(DEGREES.indexOf(current) + 1 + DEGREES.length) % DEGREES.length] ?? "f";
@@ -2092,9 +2152,15 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @this {ArcHud} */
   static async #onFireHeld(event, target) {
-    const result = await fireHeldAction(this.actor, target.dataset.heldId, { targetToken: this.#targetToken(), event });
-    if (!result?.success && result?.reason) ui.notifications.warn(result.reason);
-    this.render({ parts: ["main", "rail", "hero"] });
+    const held = getHeldActions(this.actor).find(entry => entry.id === target.dataset.heldId);
+    const action = this.#action(held?.actionId);
+    if (!action) return ui.notifications.warn(game.i18n.localize("ARCHUD.ActionHud.Held.Gone"));
+    // It opens as it was readied, so its result, damage and saves show where any action's do.
+    await this.#openComposer({ kind: "action", actionId: action.id, selections: { ...held.selections } });
+    const result = await this.#useInComposer(action, held.selections, options => fireHeldAction(this.actor, held.id, options), { event, placed: false });
+    if (result?.success) return;
+    if (result?.reason && !result.availability) ui.notifications.warn(result.reason);
+    this.#openComposer({ kind: "held" });
   }
 
   /** @this {ArcHud} */
@@ -2153,13 +2219,32 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     card.className = `pt-ccard ${subject === "target" ? "left" : ""}`;
     card.dataset.conditionId = id;
     card.innerHTML = `<header><img src="${esc(found.img)}" alt=""><strong>${esc(name)}</strong>${step}</header>`
-      + `<div class="pt-cctext">${esc(held ? game.i18n.localize("ARCHUD.ActionHud.DnD.ConcentratingOn") : conditionWords(actor, found))}</div>`
+      + (held ? `<p class="pt-ccon">${esc(game.i18n.localize("ARCHUD.ActionHud.DnD.ConcentratingOn"))}</p>` : "") + `<div class="pt-cctext"></div>`
       + `<footer><button type="button" class="pt-ccbtn" data-action="openConditions" ${attrs}><i class="fa-solid fa-list"></i>${esc(game.i18n.localize("ARCHUD.ActionHud.DnD.Conditions.Title"))}</button>`
       + `<button type="button" class="pt-ccbtn" data-action="condChat" ${attrs}><i class="fa-solid fa-comment"></i>${esc(L("Chat"))}</button>`
       + `<span class="ah-sp"></span>${canEdit ? `<button type="button" class="pt-ccbtn" data-action="condRemove" ${attrs}><i class="fa-solid fa-xmark"></i>${esc(held ? game.i18n.localize("ARCHUD.ActionHud.DnD.EndConcentration") : L("Remove"))}</button>` : ""}</footer>`;
+    const write = () => {
+      card.querySelector(".pt-cctext").innerHTML = conditionText(actor, found).map(block => block.rule ? "" : [block.label || block.head ? `<b>${esc(block.label || block.head)}</b>` : "", esc(block.parts?.map(part => part.text).join("") ?? "")].filter(Boolean).join(" ")).filter(Boolean).map(text => `<p>${text}</p>`).join("");
+    };
+    write();
     section.append(card);
-    // Beside the portrait, level with the icon, but never past the screen's edge. The HUD is scaled, so place it in the
-    // HUD's own pixels.
+    this.#placeConditionCard(card, icon, section, subject);
+    // Rules text from a compendium arrives a moment after it's first asked for.
+    const settle = async () => {
+      while (textsPending()) {
+        await textsRead();
+        if (!card.isConnected) return;
+        write();
+        if (icon.isConnected) this.#placeConditionCard(card, icon, section, subject);
+      }
+    };
+    void settle();
+    this.#card = card;
+    this.#cardKeep = { part: section.dataset.applicationPart ?? (subject === "target" ? "target" : "hero"), id };
+  }
+
+  /** Beside the portrait, level with the icon, but never past the screen's edge. The HUD is scaled: in its own pixels. */
+  #placeConditionCard(card, icon, section, subject) {
     const scale = (this.element?.getBoundingClientRect().width || 1) / (this.element?.offsetWidth || 1) || 1;
     const sectionBox = section.getBoundingClientRect();
     const art = icon.closest(".ah-art")?.getBoundingClientRect() ?? icon.getBoundingClientRect();
@@ -2170,8 +2255,6 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     card.style.top = `${place.top}px`;
     card.style.left = `${place.left}px`;
-    this.#card = card;
-    this.#cardKeep = { part: section.dataset.applicationPart ?? (subject === "target" ? "target" : "hero"), id };
   }
 
   /** @this {ArcHud} */
@@ -2222,7 +2305,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = target.dataset.conditionId;
     const found = activeConditions(actor).find(entry => entry.id === id) ?? concentration(actor).find(entry => entry.id === id);
     if (!found) return;
-    const page = conditionReference(found.slug);
+    const page = conditionReference(found.slug) || (found.item ?? effectItem(actor.effects?.get?.(id)))?.uuid;
     const name = foundry.utils.escapeHTML?.(found.name) ?? found.name;
     const Message = globalThis.ChatMessage?.implementation ?? ChatMessage;
     await Message.create({ speaker: Message.getSpeaker({ actor }), content: `<p><strong>${page ? `@UUID[${page}]{${name}}` : name}</strong></p>` });
@@ -2888,10 +2971,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
   openAsk({ messageId, target, roller }) {
     if (!this.rendered || !roller || !sameActor(roller, this.actor)) return false;
     // After the HUD's own Study check has finished with its composer.
-    const open = () => {
-      if (this.state.mid === "composer" && this.state.composer.kind === "ask") sendAsk(this.state.composer.messageId, null);
-      this.#openComposer({ kind: "ask", messageId, target, pick: null });
-    };
+    const open = () => this.#openComposer({ kind: "ask", messageId, target, pick: null });
     const settle = (tries = 0) => (hudActing() && tries < 50 ? setTimeout(() => settle(tries + 1), 100) : open());
     settle();
     return true;
@@ -3012,7 +3092,7 @@ export class ArcHud extends HandlebarsApplicationMixin(ApplicationV2) {
   requestSave(request = {}) {
     if (request.actorUuid && ![this.actor?.uuid, this.actor?.id].includes(request.actorUuid)) return false;
     const label = request.label ?? game.i18n.format("ARCHUD.ActionHud.SaveSave", { save: abilityLabel(request.key) });
-    this.state.requestedSave = { key: request.key, dc: request.dc ?? null, label: request.dc ? `${label} · DC ${Number(request.dc)}` : label };
+    this.state.requestedSave = { key: request.key, dc: request.dc ?? null, label: request.dc ? `${label}, DC ${Number(request.dc)}` : label };
     this.render({ parts: ["main"] });
     return true;
   }

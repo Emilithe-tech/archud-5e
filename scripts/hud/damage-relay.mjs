@@ -58,7 +58,7 @@ export async function applyRoll({ roll, tokenDocument, actor = tokenDocument?.ac
 
 /* ---------- what was applied, to be able to take it back ---------- */
 
-const APPLIED = "applied";
+export const APPLIED = "applied";
 
 /**
  * Take one entry out of a list kept in a creature's flags. Foundry doesn't tell the open windows about a single entry
@@ -86,9 +86,9 @@ export async function noteAfter(actor) {
   const { id, ...amounts } = taken;
   const known = actor.flags?.[MODULE_ID]?.[APPLIED] ?? {};
   const before = known[id] ?? { value: 0, temp: 0, tempmax: 0 };
-  const next = Object.entries({ ...known, [id]: { value: before.value + amounts.value, temp: before.temp + amounts.temp, tempmax: before.tempmax + amounts.tempmax, at: Date.now() } })
-    .sort((a, b) => number(b[1]?.at) - number(a[1]?.at)).slice(0, KEEP);
-  await actor.setFlag(MODULE_ID, APPLIED, Object.fromEntries(next));
+  await actor.setFlag(MODULE_ID, `${APPLIED}.${id}`, { value: before.value + amounts.value, temp: before.temp + amounts.temp, tempmax: before.tempmax + amounts.tempmax, at: Date.now() });
+  const old = Object.entries(known).filter(([key, entry]) => entry && key !== id).sort((a, b) => number(b[1].at) - number(a[1].at)).slice(KEEP - 1);
+  for (const [key] of old) await dropEntry(actor, APPLIED, key);
   return id;
 }
 

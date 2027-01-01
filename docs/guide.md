@@ -4,7 +4,7 @@ What each part of the HUD does. For the GM's side, see the [GM guide](gm-guide.m
 
 ## Turning it on
 
-The crossed-swords button in the Token controls turns ArcHUD on or off, for you only. Right-click it for the settings. With ArcHUD off, Foundry's hotbar and player list come back.
+The crossed-swords button in the Token controls turns ArcHUD on or off, for you only. Right-click it for the settings. Foundry's **Configure Settings** has the same switch, **Use ArcHUD**. With it off, Foundry's hotbar and player list come back, and the other players keep their HUD.
 
 The HUD opens when an encounter starts and closes when it ends. Between encounters you get the exploration bar.
 
@@ -22,6 +22,8 @@ The tab above shows whose turn it is, your initiative, and how many attacks you 
 
 The creature you're targeting, with what the party has learned about it. With several targets you get a list, with what your last attack did to each. **Chat** switches this side to the chat log.
 
+Before an encounter starts, this side rolls your initiative. Pick advantage or disadvantage on the card, and write a **Bonus or penalty** such as +1d4 or -2 if something gives you one.
+
 **Study** makes a check about your target. **Intel** shows what the party has learned about it so far.
 
 ## Cards (middle)
@@ -29,7 +31,7 @@ The creature you're targeting, with what the party has learned about it. With se
 The tabs along the bottom sort what you can do: All, Favorites, Saved, Actions, Attacks, Spells, Features, Checks, Items, Companions and Macros. If they don't all fit, the rest go under **More**.
 
 - Click a card to open it, or press 1 to 9 and 0 for the first ten.
-- Right-click a card to add it to Favorites or take it out. Favorites also lists what you used last.
+- Right-click a card to add it to Favorites or take it out. **Recent**, on the same tab, lists what you used last.
 - Greyed-out cards can't be used right now, and say why.
 
 **Actions** has what anyone can do: Dash, Disengage, Dodge, Help, Hide, Search, Study, Grapple, Shove and the rest. **Checks** has your skills, tools, ability checks and saves.
@@ -41,6 +43,8 @@ Picking a card opens it here with its choices. **Back** or Esc returns to the ca
 **Attacks.** **As** says what the attack uses: one of the attacks you have left, the extra attack from Nick, your action, your bonus action, or your reaction. Attacks you get once a turn, such as Cleave, show here too. Pick the ammunition and the grip if there's a choice. A hit rolls its damage by itself, and a critical hit rolls critical damage. Heroic Inspiration rerolls the attack.
 
 **Spells.** Pick the slot, the damage type, and the version if the spell has more than one. **Place area** puts the area on the map, and every creature inside is added. After you cast, each target shows its save and its damage. Click a result to change it if the table rules otherwise, then apply the damage. Four targets or more show as a list.
+
+**Saves against you.** If your GM has **Ask players for saves** on, a button shows in the middle of your screen when your creature has to save. Click it to roll and see the result. It works with the HUD closed too.
 
 ![Chromatic Orb at level 2, with its six damage types and three slots left](images/chromatic-orb.webp)
 
@@ -106,7 +110,9 @@ On the **Macros** tab, clicking a macro shows its steps. **Run** plays it, and t
 
 ## Out of combat
 
-The exploration bar shows your portrait, HP and conditions, with buttons for your sheet, the party sheet, a Short Rest and a Long Rest. Its menus roll checks, saves, skills and tools. **Initiative** in Checks rolls and joins the encounter. The eye makes your rolls secret, for the GM only. **Rest** shows your Hit Dice, and the GM can rest the whole party from it.
+The exploration bar shows your portrait, HP and conditions, with buttons for your sheet and the party sheet. Its menus roll checks, saves, skills and tools. **Initiative** in Checks rolls and joins the encounter. The eye makes your rolls secret, for the GM only. **Rest** shows your Hit Dice and holds Short Rest and Long Rest, and the GM can rest the whole party from it.
+
+The party button needs a party. The GM makes an Actor of type **Group**, adds the characters to it, and lets the players see it. With more than one group, right-click the one to use in the Actors tab and pick **Set as Primary Party**.
 
 ## Limits
 

@@ -1,14 +1,13 @@
 /**
  * Out of combat: the exploration bar. A small bar at the screen's bottom left while no combat is running: the
- * character's portrait (name, class, Heroic Inspiration, conditions, HP, and Sheet · Party · Short Rest · Long Rest in
- * its plate), then Checks (initiative, ability checks, saving throws), Skills and Tools, each a menu of rolls, and Rest
- * with the Hit Dice left. Foundry's hotbar stays. Rolls and rests are dnd5e's own, as from the sheet.
+ * character's portrait (name, class, Heroic Inspiration, conditions, HP, and Sheet and Party in its plate), then Checks
+ * (initiative, ability checks, saving throws), Skills and Tools, each a menu of rolls, and Rest with the Hit Dice left. Foundry's hotbar stays. Rolls and rests are dnd5e's own, as from the sheet.
  */
 import { queuePlayerList, watchCover } from "./player-list.mjs";
 import { MODULE_ID, number, setting } from "./constants.mjs";
 import { combatantForActor } from "./economy.mjs";
 import { classLine, memberConditions } from "./party.mjs";
-import { abilityKeys, abilityLabel, abilityModifier, abilityShort, attributesOf, hitPoints, initiativeModifier, inspiration, passivePerception, partyFor, saveModifier } from "./dnd5e.mjs";
+import { abilityKeys, abilityLabel, abilityModifier, attributesOf, hitPoints, initiativeModifier, inspiration, passivePerception, partyFor, saveModifier } from "./dnd5e.mjs";
 import { proficiencyChecks } from "./projection.mjs";
 import { trimPortraits } from "./portraits.mjs";
 import { applyCurrentTheme } from "./themes.mjs";
@@ -45,7 +44,8 @@ export function hitDice(actor) {
   return max > 0 ? { value: Math.max(0, number(hd.value, max - number(hd.spent))), max } : null;
 }
 
-function checkRows(actor) {
+/** The Checks menu: initiative and passive Perception, then the ability checks and the saving throws under their own names. */
+function checkGroups(actor) {
   const init = initiativeModifier(actor);
   const passive = passivePerception(actor);
   // with an encounter on the scene, rolling initiative adds the creature's token to it
@@ -54,15 +54,13 @@ function checkRows(actor) {
     { id: "initiative", label: L(E("Initiative")), value: init === null ? "—" : signed(init), sub: "", icon: "fa-dice-d20", roll: canJoin, tip: L(E(canJoin ? "InitiativeJoinTip" : "InitiativeTip")) },
     { id: "passive", label: L(D("PassiveTip")), value: String(passive ?? "—"), sub: "", icon: "fa-eye", roll: false, tip: L(D("PassiveTip")) }
   ];
-  for (const key of abilityKeys(actor)) {
-    const mod = abilityModifier(actor, key);
-    if (mod !== null) rows.push({ id: `ability:${key}`, label: abilityLabel(key), value: signed(mod), sub: L(E("Check")), icon: "fa-dice-d20", roll: true });
-  }
-  for (const key of abilityKeys(actor)) {
-    const mod = saveModifier(actor, key);
-    if (mod !== null) rows.push({ id: `save:${key}`, label: `${abilityShort(key)} ${L(E("SaveWord"))}`, value: signed(mod), sub: number(actor.system?.abilities?.[key]?.proficient) > 0 ? L(D("Prof.proficient")) : "", icon: "fa-shield-heart", roll: true });
-  }
-  return rows.map(row => ({ ...row, tip: row.tip ?? F(E("RollTip"), { name: row.label }) }));
+  const rolls = (kind, modifier, more) => abilityKeys(actor).map(key => ({ key, mod: modifier(actor, key) })).filter(entry => entry.mod !== null)
+    .map(({ key, mod }) => ({ id: `${kind}:${key}`, label: abilityLabel(key), value: signed(mod), roll: true, ...more(key) }));
+  const checks = rolls("ability", abilityModifier, key => ({ sub: "", icon: "fa-dice-d20", tip: F(E("RollTip"), { name: `${abilityLabel(key)} ${L(E("Check"))}` }) }));
+  const saves = rolls("save", saveModifier, key => ({
+    sub: number(actor.system?.abilities?.[key]?.proficient) > 0 ? L(D("Prof.proficient")) : "", icon: "fa-shield-heart", tip: F(E("RollTip"), { name: `${abilityLabel(key)} ${L(E("SaveWord"))}` })
+  }));
+  return [{ id: "top", title: "", rows }, { id: "checks", title: L(E("AbilityChecks")), rows: checks }, { id: "saves", title: L(E("SavingThrows")), rows: saves }].filter(group => group.rows.length);
 }
 
 const rollRow = check => ({ slug: check.slug, label: check.name, mod: signed(check.mod), rank: check.rank, rankLabel: L(D(`Prof.${RANK_KEYS[check.rank]}`)), trained: check.rank > 0 });
@@ -74,15 +72,19 @@ function skillRows(actor) {
   return rows.slice(0, half).flatMap((row, index) => [row, rows[half + index]].filter(Boolean));
 }
 
-function toolRows(actor) {
+/** The party whose sheet the Party button opens, and why it can't: there is none, or this player may not see it. */
+function partySheet(actor, user = globalThis.game?.user) {
   const party = globalThis.game?.actors?.party ?? partyFor(actor);
-  const hp = hitPoints(actor);
-  const canRest = typeof actor?.shortRest === "function" && actor.isOwner;
+  if (!party) return { party: null, tip: L(E("NoParty")) };
+  const seen = user?.isGM || party.testUserPermission?.(user, "LIMITED") !== false;
+  return { party: seen ? party : null, tip: L(E(seen ? "Party" : "PartyHidden")) };
+}
+
+function toolRows(actor) {
+  const { party, tip } = partySheet(actor);
   return [
     { action: "exSheet", icon: "fa-file-lines", tip: L(E("Sheet")) },
-    { action: "exParty", icon: "fa-users", tip: party ? L(E("Party")) : L(E("NoParty")), disabled: !party },
-    { action: "exShort", icon: "fa-utensils", tip: L(E("ShortRest")), disabled: !canRest, due: canRest && hp.max > 0 && hp.value > 0 && hp.value <= hp.max / 2 },
-    { action: "exLong", icon: "fa-campground", tip: L(E("LongRest")), disabled: !canRest }
+    { action: "exParty", icon: "fa-users", tip, disabled: !party }
   ];
 }
 
@@ -107,6 +109,7 @@ export function exploreContext(actor, state = {}) {
   const init = initiativeModifier(actor);
   const dice = hitDice(actor);
   const tools = proficiencyChecks(actor).filter(check => check.group === "tool");
+  const due = typeof actor.shortRest === "function" && actor.isOwner && hp.max > 0 && hp.value > 0 && hp.value <= hp.max / 2;
   const menu = MENUS.includes(state.menu) && (state.menu !== "tools" || tools.length) ? state.menu : "";
   const titles = { checks: "Checks", skills: "Skills", tools: "Tools", rest: "Rest" };
   return {
@@ -124,8 +127,8 @@ export function exploreContext(actor, state = {}) {
       { id: "skills", icon: "fa-dice-d20", tip: L(E("Skills")), open: menu === "skills" },
       ...(tools.length ? [{ id: "tools", icon: "fa-screwdriver-wrench", tip: L(E("Tools")), open: menu === "tools" }] : [])
     ],
-    activity: { icon: "fa-campground", caption: L(E("Rest")), name: dice ? F(E("HitDice"), dice) : L(E("Rest")), open: menu === "rest", initiative: init === null ? "" : signed(init), tip: L(E("RestTip")) },
-    checks: menu === "checks" ? checkRows(actor) : [],
+    activity: { icon: "fa-campground", caption: L(E("Rest")), name: dice ? F(E("HitDice"), dice) : L(E("Rest")), due, open: menu === "rest", initiative: init === null ? "" : signed(init), tip: L(E("RestTip")) },
+    checks: menu === "checks" ? checkGroups(actor) : [],
     skills: menu === "skills" ? skillRows(actor) : [],
     kit: menu === "tools" ? tools.map(rollRow) : [],
     rests: menu === "rest" ? restRows(actor) : []
@@ -143,8 +146,6 @@ export class ArcExplore extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       exSheet: ArcExplore.#onSheet,
       exParty: ArcExplore.#onParty,
-      exShort: ArcExplore.#onShort,
-      exLong: ArcExplore.#onLong,
       exMenu: ArcExplore.#onMenu,
       exSecret: ArcExplore.#onSecret,
       exCheck: ArcExplore.#onCheck,
@@ -210,13 +211,9 @@ export class ArcExplore extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #onSheet() { this.actor?.sheet?.render?.(true); }
 
-  static #onParty() { (globalThis.game?.actors?.party ?? partyFor(this.actor))?.sheet?.render?.(true); }
+  static #onParty() { partySheet(this.actor).party?.sheet?.render?.(true); }
 
-  /** The actor's own rest, with dnd5e's dialog (the Hit Dice to spend). */
-  static async #onShort() { await this.actor?.shortRest?.(); }
-
-  static async #onLong() { await this.actor?.longRest?.(); }
-
+  /** A rest, with dnd5e's own dialog (the Hit Dice to spend). */
   static async #onRest(event, target) {
     const party = globalThis.game?.actors?.party ?? null;
     this.state.menu = "";
@@ -277,7 +274,11 @@ export function registerExploreBar() {
   Hooks.on("renderArcHud", () => syncExplore({ hudOpen: true }));
   Hooks.on("closeArcHud", () => syncExplore({ hudOpen: false }));
   const ours = actor => Boolean(bar.rendered && actor && bar.actor && (actor.uuid ?? actor.id) === (bar.actor.uuid ?? bar.actor.id));
-  Hooks.on("updateActor", actor => { if (ours(actor)) bar.render({ parts: ["bar"] }); });
+  const redraw = () => { if (bar.rendered) bar.render({ parts: ["bar"] }); };
+  Hooks.on("updateActor", actor => { if (ours(actor) || actor?.type === "group") redraw(); });
+  // the Party button and the party's rests follow the groups and which one is primary
+  for (const hook of ["createActor", "deleteActor"]) Hooks.on(hook, actor => { if (actor?.type === "group") redraw(); });
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, entry => { if (entry?.key === "dnd5e.primaryParty") redraw(); });
   for (const hook of ["createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(hook, item => { if (ours(item?.parent ?? item?.actor)) bar.render({ parts: ["bar"] }); });
   window.addEventListener?.("resize", () => bar?.syncScale());
 }

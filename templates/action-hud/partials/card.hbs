@@ -7,7 +7,7 @@
   <span class="ah-bd">
     {{#if card.img}}<img src="{{card.img}}" alt="">{{else}}<i class="{{card.icon}}"></i>{{/if}}
     <strong>{{card.name}}</strong>
-    <span class="ah-cr">{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=card.cost size=11}}{{#if card.slots}}<span class="ah-dt"><span class="ah-slotpips px-add">{{#each card.slots}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span></span>{{else if card.detail}}<span class="ah-dt">{{#if card.detail.icon}}<i class="{{card.detail.icon}}"></i>{{/if}}{{card.detail.text}}</span>{{/if}}{{#if card.concentration}}<span class="ah-cc" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.Concentration'}}" data-tooltip-direction="UP">C</span>{{/if}}</span>
+    <span class="ah-cr">{{> "modules/archud-5e/templates/action-hud/partials/cost.hbs" cost=card.cost size=11}}{{#if card.slots}}<span class="ah-dt"><span class="ah-slotpips px-add">{{#each card.slots}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span></span>{{else if card.detail}}<span class="ah-dt">{{#if card.detail.icon}}<i class="{{card.detail.icon}}"></i>{{/if}}{{card.detail.text}}</span>{{/if}}{{#if card.concentration}}<span class="ah-cmark" data-tooltip="{{localize 'ARCHUD.ActionHud.DnD.Concentration'}}" data-tooltip-direction="UP">C</span>{{/if}}</span>
   </span>
   {{/if}}
   {{#if card.pinned}}<i class="ah-pin fa-solid fa-thumbtack"></i>{{/if}}

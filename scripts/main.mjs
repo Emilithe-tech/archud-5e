@@ -13,7 +13,9 @@ import { registerSheetSync } from "./hud/sheet-sync.mjs";
 import { registerWindows } from "./hud/windows.mjs";
 import { registerDamageRelay } from "./hud/damage-relay.mjs";
 import { registerIncoming } from "./hud/incoming.mjs";
+import { registerSavePrompt } from "./hud/save-prompt.mjs";
 import { registerDeletedActions } from "./hud/undo.mjs";
+import { pruneHudPreferences } from "./hud/preferences.mjs";
 import { queuePlayerList, registerPlayerList } from "./hud/player-list.mjs";
 import { registerSettings } from "./settings.mjs";
 
@@ -52,6 +54,8 @@ Hooks.once("init", async () => {
   registerDyingAutomation();
   // A hit's damage waits on the creature it hit until it's applied.
   registerIncoming();
+  // A save a player's creature has to make is asked of that player.
+  registerSavePrompt();
   // The player list above the HUD and the exploration bar.
   registerPlayerList();
   // The one button: on/off, right-click for settings.
@@ -67,4 +71,5 @@ Hooks.once("ready", () => {
   // The same user in more than one window: one of them runs the one-client automations.
   registerWindows();
   registerDamageRelay();
+  pruneHudPreferences().catch(error => console.warn(`${MODULE_ID} | Couldn't tidy the HUD's saved choices`, error));
 });

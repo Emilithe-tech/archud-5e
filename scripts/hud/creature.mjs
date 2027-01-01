@@ -10,14 +10,14 @@
 import { SAVE_KEYS, number } from "./constants.mjs";
 import { evaluateActionAvailability, spellWarning } from "./availability.mjs";
 import { allCatOf } from "./catalog.mjs";
-import { conditionWords, itemText, pageText, rulesBlocks, strikeDamageParts } from "./composers.mjs";
+import { concentrationRows, conditionWords, itemText, rulesBlocks, strikeDamageParts } from "./composers.mjs";
 import { creditFor, creditsOpen } from "./economy.mjs";
 import {
-  abilityLabel, abilityModifier, abilityShort, activeConditions, actorLevel, allConditions, armorClass, attributesOf, concentration, config, configLabel, crText,
+  abilityLabel, abilityModifier, abilityShort, activeConditions, actorLevel, allConditions, armorClass, attributesOf, config, configLabel, crText,
   creatureTypeLabel, damageIcon, damageLabel, defenses, gridUnits, hitPoints, initiativeModifier, kindOf, legendary, list, passivePerception, resolved, saveModifier, speeds
 } from "./dnd5e.mjs";
 import { activityAt, attackMode, findActivity, studyDC } from "./execution.mjs";
-import { readableLine } from "./rules-text.mjs";
+import { pageText, readableLine } from "./rules-text.mjs";
 import { areaOf, damageText, saveOf } from "./outcomes.mjs";
 import { costOf, strikeBonus } from "./projection.mjs";
 import { rulePage, standardAction, studySkill } from "./standard.mjs";
@@ -211,7 +211,7 @@ function passiveRows(actor, used) {
 /* ---------- the other categories ---------- */
 
 export function conditionsView(actor, hud) {
-  const held = concentration(actor).map(entry => ({ id: entry.id, slug: "concentrating", name: entry.name, img: entry.img, value: null, label: entry.name, text: L(D("ConcentratingOn")), own: true, from: "" }));
+  const held = concentrationRows(actor).map(row => ({ ...row, label: row.name, own: true, from: "" }));
   const rows = activeConditions(actor).map(condition => ({
     ...condition, label: condition.value ? `${condition.name} ${condition.value}` : condition.name, text: conditionWords(actor, condition), own: Boolean(condition.own || actor.effects?.get?.(condition.id)), from: ""
   }));

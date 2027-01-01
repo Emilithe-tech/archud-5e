@@ -50,6 +50,13 @@ export function appendUndoChanges(combatant, record) {
   return { [`flags.${MODULE_ID}.undoHistory`]: history };
 }
 
+/** Undone, Ready no longer holds its action, and a readied action that was let go is readied again. */
+function heldChanges(combatant, record) {
+  if (!record?.readied && !record?.fired) return {};
+  const others = list(combatant.flags?.[MODULE_ID]?.held).filter(entry => entry.id !== (record.fired?.id ?? record.readied));
+  return { [`flags.${MODULE_ID}.held`]: record.fired ? [...others, record.fired] : others };
+}
+
 /** Keep a condition an action put on its target with that action's newest entry, so undoing the action takes it off. */
 export async function noteTargetStatus(actor, actionId, { status, token }, combat = globalThis.game?.combat) {
   const combatant = combatantForActor(actor, combat);
@@ -145,6 +152,7 @@ export async function giveBackUse(actor, record, { message = null } = {}) {
       await activity.refund(deltas).then(() => (message ? null : card.update?.({ "system.deltas": null }))).catch(fail("the resources"));
     }
   }
+  if (!message && card?.flags?.[MODULE_ID]?.save) await card.unsetFlag(MODULE_ID, "save").catch(fail("the save asked for"));
   const shot = record?.ammunition ? actor?.items?.get?.(record.ammunition.id) : null;
   if (shot && actor.isOwner) await shot.update({ "system.quantity": number(shot.system?.quantity) + number(record.ammunition.count) }).catch(fail("the ammunition"));
   for (const uuid of list(record?.effects)) await globalThis.fromUuidSync?.(uuid, { strict: false })?.delete?.()?.catch?.(fail("the effects"));
@@ -171,7 +179,7 @@ export async function undoLastHudAction(actor, combat = globalThis.game?.combat)
         return { success: false, reason: "That movement can no longer be undone." };
       }
     }
-    const changes = { [`flags.${MODULE_ID}.undoHistory`]: remaining };
+    const changes = { [`flags.${MODULE_ID}.undoHistory`]: remaining, ...heldChanges(combatant, record) };
     if (record.economy) changes[`flags.${MODULE_ID}.economy`] = { ...record.economy };
     await combatant.update(changes);
     const reverted = record.type === "action" ? await undoRecordDamage(actor, record) : [];
@@ -253,7 +261,7 @@ async function giveBack(combatant, record) {
     economy = shift(current);
     remaining = history.filter(entry => entry !== record).map((entry, at) => (at >= index ? { ...entry, economy: shift(entry.economy) } : entry));
   }
-  const changes = { [`flags.${MODULE_ID}.undoHistory`]: remaining };
+  const changes = { [`flags.${MODULE_ID}.undoHistory`]: remaining, ...heldChanges(combatant, record) };
   if (economy) changes[`flags.${MODULE_ID}.economy`] = economy;
   await combatant.update(changes);
   await takeBackCommand(record);

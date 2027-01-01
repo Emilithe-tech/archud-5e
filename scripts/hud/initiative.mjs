@@ -16,6 +16,25 @@ export function initiativeMode(actor) {
   } catch { return "normal"; }
 }
 
+/** A situational bonus or penalty as typed ("+1d4", "-2", "1d6 + 1"): its formula, "" for none, null when it can't be rolled. */
+export function bonusFormula(text) {
+  const formula = String(text ?? "").trim().replace(/[−–]/g, "-").replace(/^\+\s*/, "");
+  if (!formula) return "";
+  try { return formula.length <= 60 && /\d|@/.test(formula) && globalThis.Roll?.validate?.(formula) !== false ? formula : null; } catch { return null; }
+}
+
+const joined = (base, bonus) => (bonus ? `${base} ${bonus.startsWith("-") ? `- ${bonus.slice(1).trim()}` : `+ ${bonus}`}` : base);
+
+/** What the card says it rolls: "1d20 +3", with the bonus typed for it. "" while that bonus can't be read. */
+export function initiativeFormula(actor, state = {}) {
+  const bonus = bonusFormula(state.initiativeBonus);
+  if (bonus === null) return "";
+  const kind = state.initiativeKind || initiativeMode(actor);
+  const mod = initiativeModifier(actor);
+  const dice = { advantage: "2d20kh", disadvantage: "2d20kl" }[kind] ?? "1d20";
+  return [dice, mod === null ? "" : signed(mod), bonus.startsWith("-") ? `−${bonus.slice(1).trim()}` : bonus ? `+${bonus}` : ""].filter(Boolean).join(" ");
+}
+
 export function initiativeContext(actor, state = {}) {
   const combat = globalThis.game?.combat;
   const combatant = combatantForActor(actor, combat);
@@ -30,14 +49,12 @@ export function initiativeContext(actor, state = {}) {
   const kinds = KINDS.map(id => ({ id, label: L(`Mode.${id}`) }));
   const usual = needsRoll ? initiativeMode(actor) : "normal";
   const chosen = kinds.find(kind => kind.id === (state.initiativeKind || usual)) ?? kinds[0];
-  const mod = initiativeModifier(actor);
   const combatants = Array.from(combat.combatants ?? []);
   const pending = combatants.filter(entry => (entry.initiative === null || entry.initiative === undefined) && (user?.isGM || entry.visible !== false));
   const others = pending.filter(entry => entry.id !== combatant.id).length;
   const order = Array.from(combat.turns ?? combatants);
   const place = order.findIndex(entry => entry.id === combatant.id) + 1;
   const npcs = user?.isGM ? combatants.filter(entry => entry.isNPC && (entry.initiative === null || entry.initiative === undefined) && !entry.isDefeated).length : 0;
-  const dice = { normal: "1d20", advantage: "2d20kh", disadvantage: "2d20kl" }[chosen.id];
   return {
     kind: "roll",
     rollKind: { id: chosen.id, label: chosen.label },
@@ -48,7 +65,8 @@ export function initiativeContext(actor, state = {}) {
     rolled: !needsRoll,
     value: needsRoll ? null : Math.floor(Number(combatant.initiative)),
     canRoll: needsRoll && Boolean(combatant.isOwner || user?.isGM),
-    formula: mod === null ? dice : `${dice} ${signed(mod)}`,
+    formula: initiativeFormula(actor, state) || initiativeFormula(actor, { ...state, initiativeBonus: "" }),
+    bonus: String(state.initiativeBonus ?? ""),
     prompt: L(combat.started ? "Late" : "Prompt"),
     phase: needsRoll || !place ? "" : F("Place", { number: place, range: order.length }),
     status: others ? F("WaitingFor", { count: others }) : L(combat.started ? "Joining" : "AllIn"),
@@ -57,14 +75,24 @@ export function initiativeContext(actor, state = {}) {
   };
 }
 
-/** Roll this creature's initiative through dnd5e's own encounter roll, with advantage or disadvantage when picked. */
-export async function rollInitiativeWith(actor, mode, combat = globalThis.game?.combat) {
+/** dnd5e's initiative roll with a bonus or penalty added: to its d20, or to the score where the table uses fixed scores. */
+function rollWithBonus(actor, options, bonus) {
+  const config = actor.getInitiativeRollConfig?.(options);
+  const Dice = globalThis.CONFIG?.Dice ?? {};
+  if (!config || !Dice.D20Roll) return null;
+  const fixed = config.options?.fixed;
+  if (fixed !== undefined && fixed !== null) return new Dice.BasicRoll(joined(String(fixed), bonus), config.data, config.options);
+  return new Dice.D20Roll(joined(["1d20", ...(config.parts ?? [])].join(" + "), bonus), config.data, config.options);
+}
+
+/** Roll this creature's initiative through dnd5e's own encounter roll: with advantage or disadvantage when picked, and a bonus. */
+export async function rollInitiativeWith(actor, mode, { bonus = "", combat = globalThis.game?.combat } = {}) {
   const combatant = combatantForActor(actor, combat);
   if (!combat || !combatant) return null;
   const forced = KINDS.includes(mode) && mode !== initiativeMode(actor);
-  if (forced && typeof actor.getInitiativeRoll === "function") {
-    actor._cachedInitiativeRoll = actor.getInitiativeRoll({ advantage: mode === "advantage", disadvantage: mode === "disadvantage" });
-  }
+  const options = forced ? { advantage: mode === "advantage", disadvantage: mode === "disadvantage" } : {};
+  const roll = bonus ? rollWithBonus(actor, options, bonus) : forced ? actor.getInitiativeRoll?.(options) : null;
+  if (roll) actor._cachedInitiativeRoll = roll;
   try {
     return await combat.rollInitiative([combatant.id]);
   } finally {

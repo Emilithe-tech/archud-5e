@@ -150,6 +150,7 @@ export function sectionRows({ gm = Boolean(globalThis.game?.user?.isGM), combo =
         { ...toggle("countOutsideRolls"), ...head("actions", "fa-diamond") }, toggle("trackMovement"),
         { ...row("movementOver", "select", choices(MOVEMENT_OVER_LABELS, "movementOver", "dash")), off: setting("trackMovement", true) ? null : S("NeedsTracking") },
         { ...toggle("autoApplyDamage"), ...head("damage", "fa-burst") },
+        { ...toggle("promptSaves"), ...head("saves", "fa-shield-heart") },
         { ...toggle("autoDying"), ...head("dying", "fa-heart-crack") },
         { ...toggle("announceReveals"), ...head("reveals", "fa-comment-dots"), off: only(REVEAL_MODES.RECALL) },
         { ...toggle("announceMechanicReveals"), off: only(REVEAL_MODES.MECHANIC) }

@@ -46,10 +46,23 @@ export function concentration(actor) {
   const effects = list(actor?.concentration?.effects);
   return effects.map(effect => {
     const data = effect?.flags?.dnd5e?.item ?? {};
-    const item = actor?.items?.get?.(data.id) ?? null;
+    const item = actor?.items?.get?.(data.id) ?? effectItem(effect) ?? data.data ?? null;
     const label = String(effect?.name ?? "").replace(/^[^:]*:\s*/, "");
-    return { id: String(effect?.id ?? ""), name: String(item?.name ?? data.data?.name ?? label), img: String(item?.img ?? data.data?.img ?? effect?.img ?? "") };
+    return { id: String(effect?.id ?? ""), name: String(item?.name ?? label), img: String(item?.img ?? effect?.img ?? ""), item };
   });
+}
+
+/** The spell or item an effect comes from: the item it's on, or the one whose use put it there. */
+export function effectItem(effect) {
+  if (effect?.parent?.documentName === "Item") return effect.parent;
+  const from = effect?.system?.origin ?? {};
+  for (const uuid of [from.activity, from.item, effect?.origin, effect?.flags?.dnd5e?.item?.uuid, from.effect]) {
+    let source = null;
+    try { source = uuid ? globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null : null; } catch { source = null; }
+    const item = source?.documentName === "Item" ? source : source?.item ?? (source?.parent?.documentName === "Item" ? source.parent : null);
+    if (item) return item;
+  }
+  return null;
 }
 
 export function initiativeModifier(actor) {
@@ -145,19 +158,33 @@ const statusData = id => {
   const effects = globalThis.CONFIG?.statusEffects;
   return (Array.isArray(effects) ? effects.find(effect => effect?.id === id) : effects?.[id]) ?? config().conditionTypes?.[id] ?? config().statusEffects?.[id] ?? null;
 };
+/** A status's name. dnd5e's conditions have theirs localized already, its other statuses give a key. */
+function statusName(slug) {
+  const data = statusData(slug);
+  const name = data?.name ?? data?.label ?? "";
+  return L(name) || String(name) || String(slug);
+}
 /** Every condition and status a creature can be given: dnd5e's conditions, then its other statuses (dodging, hidden, cover…). */
 export function allConditions() {
   const table = globalThis.CONFIG?.statusEffects;
   const entries = Array.isArray(table) ? table : Object.values(table ?? {});
   const conditions = config().conditionTypes ?? {};
   return entries.filter(entry => entry?.id && entry.hud !== false).map(entry => ({
-    slug: String(entry.id), name: L(entry.name ?? entry.label) || String(entry.name ?? entry.id), img: String(entry.img ?? ""),
+    slug: String(entry.id), name: statusName(entry.id), img: String(entry.img ?? ""),
     condition: Object.hasOwn(conditions, entry.id) && !conditions[entry.id]?.pseudo
   }));
 }
 
+/** Statuses dnd5e has a rules page for under another name. */
+const STATUS_RULES = {
+  dodging: "dodge", coverHalf: "halfcover", coverThreeQuarters: "threequarterscover", coverTotal: "totalcover", surprised: "surprise",
+  encumbered: "encumbrance", heavilyEncumbered: "encumbrance", exceedingCarryingCapacity: "carryingcapacity"
+};
 /** The rules page dnd5e links a condition to (a compendium journal page's uuid). */
-export const conditionReference = slug => String(config().conditionTypes?.[slug]?.reference ?? config().statusEffects?.[slug]?.reference ?? config().rules?.[slug]?.reference ?? (typeof config().rules?.[slug] === "string" ? config().rules[slug] : ""));
+export function conditionReference(slug) {
+  const rule = config().rules?.[STATUS_RULES[slug] ?? slug];
+  return String(config().conditionTypes?.[slug]?.reference ?? config().statusEffects?.[slug]?.reference ?? rule?.reference ?? (typeof rule === "string" ? rule : ""));
+}
 
 /** Statuses the HUD shows elsewhere or that say nothing by themselves. */
 const QUIET = new Set(["bloodied", "concentrating"]);
@@ -168,24 +195,30 @@ const QUIET = new Set(["bloodied", "concentrating"]);
  */
 export function activeConditions(actor) {
   const out = new Map();
+  const idle = new Set(), live = new Set();
   for (const effect of list(actor?.allApplicableEffects?.() ?? actor?.effects)) {
-    if (!effect || effect.disabled || effect.active === false) continue;
+    if (!effect) continue;
     const statuses = list(effect.statuses);
-    if (statuses.includes("concentrating")) continue;
+    const off = effect.disabled || effect.active === false;
+    for (const id of statuses) (off ? idle : live).add(id);
+    if (off || statuses.includes("concentrating")) continue;
     const slug = statuses.find(id => !QUIET.has(id)) ?? "";
     if (statuses.length && !slug) continue;
     if (!statuses.length && !(effect.isTemporary ?? number(effect.duration?.remaining) > 0)) continue;
     const own = statuses.length === 1 || effect.type === "condition";
     const value = slug === "exhaustion" ? conditionValue(actor, slug) : null;
-    const name = own && slug ? L(statusData(slug)?.name) || String(effect.name ?? slug) : String(effect.name ?? slug);
+    // dnd5e names Exhaustion with its level, which is shown beside it
+    const name = slug === "exhaustion" && own ? statusName(slug) : String(effect.name || statusName(slug));
     const key = own && slug ? slug : String(effect.id ?? name);
     if (!out.has(key)) out.set(key, { id: String(effect.id ?? slug), slug, name, img: String(effect.img ?? effect.icon ?? statusData(slug)?.img ?? ""), value, own: Boolean(own && slug) });
   }
-  // a status another effect brings (Paralyzed is also Incapacitated): shown, not edited on its own
+  // A status another effect brings (Paralyzed is also Incapacitated): shown, not edited on its own. One whose effect is
+  // switched off (Poisoned on a Petrified creature) isn't on it.
   for (const slug of list(actor?.statuses)) {
+    if (idle.has(slug) && !live.has(slug)) continue;
     if (QUIET.has(slug) || out.has(slug) || [...out.values()].some(entry => entry.slug === slug)) continue;
     const data = statusData(slug);
-    if (data) out.set(slug, { id: slug, slug, name: L(data.name ?? data.label) || slug, img: String(data.img ?? ""), value: slug === "exhaustion" ? conditionValue(actor, slug) : null, own: false });
+    if (data) out.set(slug, { id: slug, slug, name: statusName(slug), img: String(data.img ?? ""), value: slug === "exhaustion" ? conditionValue(actor, slug) : null, own: false });
   }
   return [...out.values()];
 }
@@ -207,7 +240,7 @@ const damageTraits = trait => {
 /** Vulnerabilities, resistances, immunities and the conditions it can't have. */
 export function defenses(actor) {
   const traits = actor?.system?.traits ?? {};
-  const conditions = list(traits.ci?.value).map(slug => { const name = L(statusData(slug)?.name) || String(slug); return { type: String(slug), label: name, name, value: null }; });
+  const conditions = list(traits.ci?.value).map(slug => { const name = statusName(slug); return { type: String(slug), label: name, name, value: null }; });
   for (const custom of String(traits.ci?.custom ?? "").split(";").map(text => text.trim()).filter(Boolean)) conditions.push({ type: custom.toLowerCase(), label: custom, name: custom, value: null });
   return { vulnerabilities: damageTraits(traits.dv), resistances: damageTraits(traits.dr), immunities: damageTraits(traits.di), conditions };
 }
@@ -239,6 +272,11 @@ export function partyFor(actor) {
   const has = group => partyMembers(group).some(member => member?.id === actor?.id);
   if (primary && has(primary)) return primary;
   return list(globalThis.game?.actors).find(group => group?.type === "group" && has(group)) ?? null;
+}
+
+/** The party the players are in: the world's primary party, or without one the first group a player's character is in. */
+export function playersParty() {
+  return globalThis.game?.actors?.party ?? list(globalThis.game?.actors).find(group => group?.type === "group" && partyMembers(group).some(member => member?.hasPlayerOwner)) ?? null;
 }
 
 export function partyMembers(party) {

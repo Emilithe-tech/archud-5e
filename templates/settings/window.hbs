@@ -2,8 +2,8 @@
 <div class="acf">
   <nav class="acf-nav" aria-label="{{localize 'ARCHUD.Settings.Title'}}">
     <div class="acf-power">
-      <i class="fa-solid fa-swords"></i><b>ArcHUD</b><span class="sp"></span>
-      <button type="button" class="asm-sw {{#if on}}on{{/if}}" role="switch" aria-checked="{{#if on}}true{{else}}false{{/if}}" aria-label="ArcHUD" data-power data-tooltip="{{#if on}}{{localize 'ARCHUD.Settings.TurnOff'}}{{else}}{{localize 'ARCHUD.Settings.TurnOn'}}{{/if}}"><i></i></button>
+      <i class="fa-solid fa-swords"></i><b>{{localize "ARCHUD.Settings.Use"}}</b><span class="sp"></span>
+      <button type="button" class="asm-sw {{#if on}}on{{/if}}" role="switch" aria-checked="{{#if on}}true{{else}}false{{/if}}" aria-label="{{localize 'ARCHUD.Settings.Use'}}" data-power data-tooltip="{{#if on}}{{localize 'ARCHUD.Settings.TurnOff'}}{{else}}{{localize 'ARCHUD.Settings.TurnOn'}}{{/if}}"><i></i></button>
     </div>
     {{#each nav}}
     <small>{{label}}</small>
@@ -22,7 +22,7 @@
       <div class="acf-ax">
         <div class="acf-axh"><span>{{localize "ARCHUD.Settings.Actions.Action"}}</span><span>{{localize "ARCHUD.ActionHud.Activity.For"}}</span><span>{{localize "ARCHUD.ActionHud.Activity.Costs"}}</span><span>{{localize "ARCHUD.ActionHud.Activity.Includes"}}</span><span></span></div>
         {{#each page.actions.rows}}
-        <div class="acf-axr {{#if open}}open{{/if}}"><span class="nm">{{name}}</span><span>{{whom}}</span><span>{{cost}}</span><span class="{{#if dim}}dim{{/if}}">{{includes}}</span><span class="ic"><button type="button" class="acf-axi {{#if open}}on{{/if}}" data-action="axEdit" data-key="{{key}}" aria-pressed="{{#if open}}true{{else}}false{{/if}}" aria-label="{{localize 'ARCHUD.ActionHud.Activity.Change'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Activity.Change'}}"><i class="fa-solid fa-pen"></i></button><button type="button" class="acf-axi" data-action="axDelete" data-key="{{key}}" aria-label="{{localize 'ARCHUD.ActionHud.Activity.ResetPF2e'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Activity.ResetPF2e'}}"><i class="fa-solid fa-xmark"></i></button></span></div>
+        <div class="acf-axr {{#if open}}open{{/if}}"><span class="nm">{{name}}</span><span>{{whom}}</span><span>{{cost}}</span><span class="{{#if dim}}dim{{/if}}">{{includes}}</span><span class="ic"><button type="button" class="acf-axi {{#if open}}on{{/if}}" data-action="axEdit" data-key="{{key}}" aria-pressed="{{#if open}}true{{else}}false{{/if}}" aria-label="{{localize 'ARCHUD.ActionHud.Activity.Change'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Activity.Change'}}"><i class="fa-solid fa-pen"></i></button><button type="button" class="acf-axi" data-action="axDelete" data-key="{{key}}" aria-label="{{localize 'ARCHUD.ActionHud.Activity.ResetText'}}" data-tooltip="{{localize 'ARCHUD.ActionHud.Activity.ResetText'}}"><i class="fa-solid fa-xmark"></i></button></span></div>
         {{#if editor}}{{> "modules/archud-5e/templates/settings/action-edit.hbs" ed=editor}}{{/if}}
         {{else}}
         <div class="acf-axr none"><span class="dim">{{localize "ARCHUD.Settings.Actions.None"}}</span></div>

@@ -108,6 +108,8 @@
         "KindLabel": "Roll",
         "KindsMore": "",
         "DieTip": "Click the die to roll",
+        "Bonus": "Bonus or penalty",
+        "BonusBad": "\"{text}\" can't be rolled. Write a number or dice, such as +1d4 or -2.",
         "Prompt": "Roll initiative to take your place in the order.",
         "Late": "You've joined mid-fight. Roll to take your place.",
         "Roll": "Roll initiative",
@@ -166,6 +168,7 @@
         "Subtitle": "Paid with your action; uses your reaction",
         "Fire": "Fire",
         "Drop": "Drop",
+        "Gone": "That readied action is gone.",
         "Empty": "Nothing readied."
       },
       "Hold": {
@@ -353,6 +356,8 @@
           "Open": "Click for every condition"
         },
         "RollSave": "Roll {save}",
+        "SaveAgainst": "{name}, DC {dc}",
+        "DismissSave": "Dismiss",
         "ChangeResult": "Change result",
         "RollDamageFirst": "Roll the damage first",
         "TargetsCount": "{count} targets",
@@ -773,7 +778,9 @@
       },
       "Favorites": {
         "recent": "Recent",
-        "favorited": "Favorited"
+        "favorited": "Favorited",
+        "favoritedNone": "No favorites yet. Right-click a card on any tab to keep it here.",
+        "recentNone": "What you use shows up here."
       },
       "Companion": {
         "Command": "Command {name}",
@@ -840,7 +847,7 @@
       "SecretRoll": "Secret roll (GM only)",
       "Sheet": "Character sheet",
       "Party": "Party sheet",
-      "NoParty": "No party",
+      "NoParty": "No party yet. The GM makes a Group actor and adds the characters to it.",
       "HpTip": "Hit Points {value}/{max}",
       "HpTempTip": "Hit Points {value}/{max}, temporary {temp}",
       "Skills": "Skills",
@@ -849,6 +856,8 @@
       "InitiativeJoinTip": "Roll initiative and join the encounter",
       "Check": "check",
       "Checks": "Checks",
+      "AbilityChecks": "Ability checks",
+      "SavingThrows": "Saving throws",
       "HitDice": "{value}/{max} Hit Dice",
       "LongRest": "Long Rest",
       "ShortRest": "Short Rest",
@@ -857,7 +866,8 @@
       "Rest": "Rest",
       "SaveWord": "save",
       "Tools": "Tools",
-      "RestTip": "Short Rest, Long Rest"
+      "RestTip": "Short Rest, Long Rest",
+      "PartyHidden": "The GM hasn't shared the party sheet with you"
     },
     "Players": {
       "Title": "Players",
@@ -876,8 +886,9 @@
       "Off": "Off",
       "Click": "Click",
       "RightClick": "Right-click",
-      "TurnOff": "Turn off",
-      "TurnOn": "Turn on",
+      "Use": "Use ArcHUD",
+      "TurnOff": "Turn off for you",
+      "TurnOn": "Turn on for you",
       "Fit": "Fit",
       "Keys": "Hotkeys",
       "NotSet": "Not set",
@@ -903,6 +914,7 @@
         "countOutsideRolls": "Count rolls made outside the HUD",
         "trackMovement": "Moving a token spends movement",
         "autoApplyDamage": "Apply damage automatically",
+        "promptSaves": "Ask players for saves",
         "autoDying": "Death saves from damage",
         "revealMode": "Information reveal method",
         "recallOrder": "Study reveal order",
@@ -935,6 +947,7 @@
         "countOutsideRolls": "Attacks, spells and features used from the sheet or a chat card spend your action, bonus action or reaction",
         "trackMovement": "Moving uses up your Speed in feet; standing up takes half of it",
         "autoApplyDamage": "A hit's damage goes on the creature it hit as it's rolled, with no flag on that creature's portrait; Shield and other reactions are left to the table",
+        "promptSaves": "A player whose creature has to save gets a button to roll it, then sees the result",
         "autoDying": "Damage at 0 HP is a failed death save, two on a critical hit",
         "revealMode": "What players see about creatures they target; allies and party members are always fully visible",
         "recallOrder": "The order successes on Study reveal facts",
@@ -1151,6 +1164,7 @@
         "rolls": "Combat rolls",
         "actions": "Actions",
         "damage": "Damage",
+        "saves": "Saves",
         "dying": "Death saves",
         "reveals": "Reveals",
         "intel": "Target intel"

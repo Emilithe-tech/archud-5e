@@ -239,41 +239,78 @@ export function targetTokens(tokens) {
   return null;
 }
 
-/** Each target's save against this use, read from the save rolls in chat (whoever rolled them). */
-export function savesFromChat(usageId, tokens, { dc = 0, since = 0 } = {}) {
-  const results = {};
-  const messages = [...(globalThis.game?.messages?.contents ?? globalThis.game?.messages ?? [])].slice(-80);
+/**
+ * Whether the creature on this token made the roll. Unlinked tokens of one creature share its actor id, so only their
+ * token tells them apart; a linked creature is the same one whichever of its tokens (or none) the roll came from.
+ */
+function rolledBy(message, token) {
+  const speaker = message.speaker ?? {};
+  return speaker.token === (token.id ?? token.document?.id) || (!token.actor?.isToken && Boolean(speaker.actor) && speaker.actor === token.actor?.id);
+}
+
+/**
+ * The save rolls in chat that answer this use, by token id (whoever rolled them; the latest counts). A roll made without
+ * the card it answers, from the sheet or the HUD, counts when it came after the use, is one of the abilities asked for
+ * and no roll linked to the card has answered it.
+ */
+export function saveRolls(usageId, tokens, { dc = 0, since = 0, abilities = null, messages = [...(globalThis.game?.messages?.contents ?? globalThis.game?.messages ?? [])].slice(-80) } = {}) {
+  const found = new Map();
   for (const message of messages) {
     if (message?.type !== "save") continue;
     const origin = message.system?.origin?.id ?? message.system?.origin ?? "";
     if (usageId ? origin && origin !== usageId : false) continue;
     if (!origin && number(message.timestamp) < since) continue;
+    if (!origin && abilities?.length && message.system?.ability && !abilities.includes(message.system.ability)) continue;
     const roll = message.rolls?.[0];
     if (!roll) continue;
     const target = Number(roll.options?.target ?? dc);
     const passed = message.system?.forceSuccess || message.system?.resisted || (Number.isFinite(target) && number(roll.total) >= target);
     for (const token of tokens) {
       const id = token.id ?? token.document?.id;
-      if (message.speaker?.token === id || (!message.speaker?.token && message.speaker?.actor === token.actor?.id)) results[id] = passed ? "s" : "f";
+      if (rolledBy(message, token) && (origin || !found.get(id)?.linked)) found.set(id, { message, linked: Boolean(origin), degree: passed ? "s" : "f", total: number(roll.total) });
     }
   }
-  return results;
+  return found;
 }
 
-/** Roll a target's save for the GM (or the target's owner) from the composer, linked to the card it answers. */
-export async function rollTargetSave(token, ability, dc, { usageId = "" } = {}) {
+/** Each target's save against this use: "s" or "f". */
+export const savesFromChat = (usageId, tokens, options = {}) => Object.fromEntries([...saveRolls(usageId, tokens, options)].map(([id, entry]) => [id, entry.degree]));
+
+/** The bonus an activity gives its save, as a formula with the activity's own numbers in it. */
+export function saveBonus(activity) {
+  const Roll = globalThis.CONFIG?.Dice?.BasicRoll;
+  if (!activity?.save?.bonus || !Roll?.replaceFormulaData) return "";
+  return String(Roll.replaceFormulaData(activity.save.bonus, activity.getRollData(), { missing: 0 }) ?? "");
+}
+
+/**
+ * Roll a target's save from the composer or its player's prompt, linked to the card it answers and with the bonus the
+ * activity gives the save, as the card's own button rolls it.
+ */
+export async function rollTargetSave(token, ability, dc, { usageId = "", activity = null, bonus = "", config = {}, options = {} } = {}) {
   const actor = token?.actor;
   if (typeof actor?.rollSavingThrow !== "function") return null;
   try {
     const speaker = globalThis.ChatMessage?.getSpeaker?.({ actor, token: token.document ?? token });
-    return await actor.rollSavingThrow({ ability, target: number(dc) }, { ...QUIET }, { data: { ...(speaker ? { speaker } : {}), system: usageId ? { origin: usageId } : {} } });
+    const Roll = globalThis.CONFIG?.Dice?.BasicRoll;
+    const added = bonus || saveBonus(activity);
+    const extra = added && Roll?.constructParts ? Roll.constructParts({ activityBonus: added }) : null;
+    return await actor.rollSavingThrow({ ability, target: number(dc), ...config, ...(extra?.parts?.length ? { rolls: [extra] } : {}) }, { ...QUIET },
+      { ...options, data: { ...(speaker ? { speaker } : {}), system: usageId ? { origin: usageId } : {} } });
   } catch (error) {
     console.warn(`${MODULE_ID} | Couldn't roll ${token?.name}'s save`, error);
     return null;
   }
 }
-/** Of the abilities a creature may save with, its best. */
-export const bestSave = (actor, abilities) => [...abilities].sort((a, b) => number(actor?.system?.abilities?.[b]?.save?.value) - number(actor?.system?.abilities?.[a]?.save?.value))[0];
+
+/** Of the abilities a creature may save with, its best. Advantage or disadvantage counts as 5 either way, as it does for passive scores. */
+export function bestSave(actor, abilities) {
+  const worth = id => {
+    const save = actor?.system?.abilities?.[id]?.save;
+    return number(save?.value) + 5 * Math.sign(number(save?.roll?.mode));
+  };
+  return [...abilities].sort((a, b) => worth(b) - worth(a))[0];
+}
 export const saveName = ability => abilityLabel(ability);
 
 /** Roll an activity's damage or healing once for everyone it affects. */

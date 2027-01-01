@@ -4,6 +4,13 @@ export function registerSettings() {
   const register = (key, data) => game.settings.register(MODULE_ID, key, data);
   const refreshHud = () => game.arcHud?.refresh?.();
 
+  // For this player only; the scene-control button, the settings window's switch and the keybinding change it too.
+  register("enabled", {
+    name: "Use ArcHUD",
+    hint: "Turn it off to play without ArcHUD on your own screen. Foundry's hotbar and player list come back, and the other players keep theirs.",
+    scope: "client", config: true, type: Boolean, default: true,
+    onChange: value => game.arcHud?.applyPower?.(value)
+  });
   register("revealMode", {
     name: "Information reveal method",
     hint: "What players see about creatures they target. Always hidden: name, portrait, conditions and a health band only. Always shown: everything. Study: successful Study checks reveal facts. GM toggle: you reveal facts by hand from the HUD. Mechanic auto reveal: AC after an attack, a save once the creature rolls it, and vulnerabilities, resistances or immunities once damage meets them. In the last three modes you can also reveal facts by hand. Allies and party members are always fully visible.",
@@ -111,8 +118,6 @@ export function registerSettings() {
     scope: "world", config: true, restricted: true, type: Boolean, default: true,
     onChange: refreshHud
   });
-  // ArcHUD on or off for this player: the scene-control button, its menu's switch, the keybinding.
-  register("enabled", { scope: "client", config: false, type: Boolean, default: true, onChange: value => game.arcHud?.applyPower?.(value) });
   register("autoShow", {
     name: "Open the HUD automatically in combat",
     hint: "When off, open it with the keybinding or game.arcHud.toggle().",
@@ -123,6 +128,11 @@ export function registerSettings() {
     hint: "A hit's damage goes on the creature it hit as soon as it's rolled, instead of waiting on that creature's portrait for its owner to take it. Shield, Uncanny Dodge and other reactions are left to the table.",
     scope: "world", config: true, restricted: true, type: Boolean, default: false
   });
+  register("promptSaves", {
+    name: "Ask players for saves",
+    hint: "A player whose creature has to save gets a button to roll it, then sees the result.",
+    scope: "world", config: true, restricted: true, type: Boolean, default: false
+  });
   register("autoDying", {
     name: "Death saves from damage at 0 HP",
     hint: "For characters. Damage at 0 Hit Points is a failed death save (two from a critical hit), and damage that leaves the Hit Point maximum or more over kills outright. Turn it off if another module already does this.",
@@ -130,7 +140,7 @@ export function registerSettings() {
   });
   register("exploreBar", {
     name: "Out of combat: show the exploration bar",
-    hint: "While no combat is running, a bar at the bottom left with your character's portrait, HP, Sheet, Party, Short Rest and Long Rest, and menus of ability checks, saves, skills and tools. The player list sits above it.",
+    hint: "While no combat is running, a bar at the bottom left with your character's portrait, HP, Sheet and Party, and menus of ability checks, saves, skills, tools and rests. The player list sits above it.",
     scope: "client", config: true, type: Boolean, default: true,
     onChange: () => game.arcHud?.syncExplore?.()
   });
